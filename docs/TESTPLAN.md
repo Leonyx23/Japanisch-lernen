@@ -21,7 +21,7 @@ Bewusst **nicht** automatisiert getestet: Schriftart-Laden von Google Fonts, rei
 ## Pyramide
 
 - **54 Unit-Tests**: schnell, reine Funktionen (`toKata`, `displayText`, `buildQuiz`, `applyTestResult`, `answerWord` …)
-- **59 E2E-Tests**: echter Browser, klicken wie ein Nutzer
+- **62 E2E-Tests**: echter Browser, klicken wie ein Nutzer
 - **Manuell (vor jeder Veröffentlichung, ~5 Min.)**: siehe Checkliste unten
 
 ## Ausführen
@@ -70,7 +70,10 @@ Beide beenden sich mit Code 1, wenn etwas fehlschlägt. Auf GitHub laufen sie be
 | K8 | Kanji 鳥 | Daten / Ansicht | 灬 trägt den Hinweis „kein Feuer, sondern die Füße“, die grauen Striche heißen „Kopf, Auge und Körper des Vogels“ |
 | K9 | Stufe N1, Reiter Kanji | – | zweites Raster mit 314 weiteren Jōyō-Kanji; deren Fenster sagt „in keinem Wort der Liste“ statt einer Stufe |
 | R1 | Spielstand `{progress:{unlocked:99}}` (ohne passed/best) | App laden, Test starten | kein Absturz, alle Stufen offen |
-| T1 | Laden-Team | dreimal „Nächster Tipp“ | Hana, Neji und Mochi je einmal, drei verschiedene Tipps, passendes Bild |
+| T1 | Laden-Team | sechsmal „Nächster Tipp“ | Hana, Neji, Mochi, Tetsu, Oto und Kuro je einmal, sechs verschiedene Tipps, passendes Bild |
+| T6 | Stufe N4 offen, fester Tag | N4 öffnen, neu laden, wieder öffnen | Kuro nennt ein Wort aus N4 mit Lesung und Bedeutung, am selben Tag dasselbe; sein Lautsprecher lässt ihn stehen |
+| T7 | frische App | ersten Lautsprecher antippen, dann weiterblättern und erneut antippen | erst Oto mit Aussprache-Tipp, danach übernimmt Oto nicht mehr |
+| S5 | Sicherungsbox offen | „Code kopieren“, sofort „Schließen“ | keine Fehlermeldung durch die späte Rückmeldung (vom Zufalls-Klicktest gefunden) |
 | T2 | gestern geübt, 4 Tage in Folge | App öffnen, ein Wort beantworten | Mochi nennt „4 Tage in Folge“; danach Serie 5 mit heutigem Datum |
 | T3 | letzter Lerntag vor 3 Tagen | App öffnen, eine Frage beantworten | kein „in Folge“, Serie startet bei 1 |
 | T4 | Aufstiegstest | alles richtig / alles falsch | Mochi jubelt mit „100 %“ / tröstet und verweist auf „Zum Wiederholen“ |
@@ -86,6 +89,7 @@ Beide beenden sich mit Code 1, wenn etwas fehlschlägt. Auf GitHub laufen sie be
 - [ ] Auf einem echten Handy (iOS Safari + Android Chrome) öffnen: Furigana sind lesbar, Kanji werden nicht als Kästchen angezeigt
 - [ ] Dunkelmodus: alle Texte lesbar
 - [ ] Aussprache wirklich anhören (Windows/Edge, iPhone, Android): Stimme klingt japanisch, ein paar Zeichen und Wörter stichprobenartig prüfen. Die automatischen Tests prüfen nur, *was* an die Stimme geschickt wird, nicht wie es klingt.
+- [ ] Nach dem Veröffentlichen: `npm run test:live` (alle Tests gegen https://leonyx23.github.io/Japanisch-lernen/)
 - [ ] Zufalls-Klicktest (`tests/monkey.js`, läuft auch automatisch; 6 × 4.000 Klicks auf 390/800/1200 px, hell/dunkel): keine JS-Fehler, kein „undefined“/„NaN“, kein horizontales Scrollen
 - [ ] Kanji-Erklärungen stichprobenartig gegen ein Kanji-Lexikon prüfen (sie sind als Merkhilfen formuliert und vereinfachen die Herkunft teils)
 - [ ] Neue Vokabeln: Lesung und Bedeutung mit einem Wörterbuch (z. B. jisho.org) gegenprüfen

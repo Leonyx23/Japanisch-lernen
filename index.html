@@ -62,6 +62,7 @@ header.top h1 small { display: block; font-family: var(--font-body); font-size: 
 .tname { margin: 0; font-size: .8rem; color: var(--ink-soft); }
 .tname b { color: var(--ink); margin-right: 2px; }
 .ttext { margin: 2px 0 0; line-height: 1.55; }
+.ttext .say { width: 30px; height: 30px; vertical-align: middle; margin-left: 2px; }
 .tact { display: flex; gap: 16px; margin-top: 4px; }
 .tlink { background: none; border: 0; padding: 4px 0; color: var(--ai); font-weight: 600; font-size: .85rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
 .tlink.quiet { color: var(--ink-soft); font-weight: 500; }
@@ -276,7 +277,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
 
   <section class="panel" id="panel" aria-live="polite"></section>
 
-  <footer>Stufen orientieren sich an den JLPT-Stufen (N5 = Einstieg, N1 = sehr fortgeschritten); Wortschatz (rund 7.700 Wörter) aus dem offenen Projekt „open-anki-jlpt-decks“ (MIT-Lizenz), deutsche Bedeutungen übersetzt; es gibt keine offizielle JLPT-Wortliste. Aufstiegstest: 12 Fragen, ab 80 % bestanden. Kanji-Zerlegung und Strichdaten: KanjiVG (CC BY-SA 3.0, Ulrich Apel); Lesungen: KANJIDIC (EDRDG, CC BY-SA). Dein Fortschritt wird in diesem Browser gespeichert; mit „Fortschritt sichern“ nimmst du ihn auf ein anderes Gerät mit. Laden-Team (Hana, Neji, Mochi): eigene Figuren für diese App.</footer>
+  <footer>Stufen orientieren sich an den JLPT-Stufen (N5 = Einstieg, N1 = sehr fortgeschritten); Wortschatz (rund 7.700 Wörter) aus dem offenen Projekt „open-anki-jlpt-decks“ (MIT-Lizenz), deutsche Bedeutungen übersetzt; es gibt keine offizielle JLPT-Wortliste. Aufstiegstest: 12 Fragen, ab 80 % bestanden. Kanji-Zerlegung und Strichdaten: KanjiVG (CC BY-SA 3.0, Ulrich Apel); Lesungen: KANJIDIC (EDRDG, CC BY-SA). Dein Fortschritt wird in diesem Browser gespeichert; mit „Fortschritt sichern“ nimmst du ihn auf ein anderes Gerät mit. Laden-Team (Hana, Neji, Mochi, Tetsu, Oto, Kuro): eigene Figuren für diese App.</footer>
 </div>
 
 <script>
@@ -673,6 +674,55 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       s += '<ellipse cx="38" cy="66" rx="5" ry="3" fill="#e3a99f" opacity=".8"/><ellipse cx="82" cy="66" rx="5" ry="3" fill="#e3a99f" opacity=".8"/>';
       s += ln("M30 68h-10", 2) + ln("M30 73l-9 3", 2) + ln("M90 68h10", 2) + ln("M90 73l9 3", 2);
       s += '<ellipse cx="42" cy="95" rx="11" ry="7" fill="#f2e8d8"' + o + '/><ellipse cx="78" cy="95" rx="11" ry="7" fill="#f2e8d8"' + o + "/>";
+    } else if (who === "tetsu") { // der alte Ladenmeister
+      var eyesT = {
+        happy: ln("M43 59q5-5 10 0", 2.6) + ln("M67 59q5-5 10 0", 2.6),
+        cheer: ln("M43 60l5-5 5 5", 2.6) + ln("M67 60l5-5 5 5", 2.6),
+        think: '<circle cx="49" cy="58" r="2.8" fill="' + TEAM_INK + '"/><circle cx="73" cy="57" r="2.8" fill="' + TEAM_INK + '"/>',
+        soft: ln("M43 58q5 4 10 0", 2.6) + ln("M67 58q5 4 10 0", 2.6)
+      }[mood];
+      var browsT = mood === "think" ? ln("M41 47q7-4 13 0", 4) + ln("M66 44q7-3 13 1", 4) : ln("M41 49q7-4 13 0", 4) + ln("M66 49q7-4 13 0", 4);
+      var mouthT = { happy: ln("M55 79q5 3 10 0", 2.4), cheer: '<path d="M54 77h12q0 7-6 7t-6-7z" fill="#8a5a50"' + o.replace('stroke-width="3"', 'stroke-width="2.2"') + "/>", think: ln("M57 79h6", 2.4), soft: ln("M56 78q4 2 8 0", 2.4) }[mood];
+      s += '<path d="M14 122q2-30 46-32 44 2 46 32z" fill="#5e6b82"' + o + '/><path d="M46 92l14 20 14-20" fill="#e9e2d3"' + o.replace('stroke-width="3"', 'stroke-width="2.4"') + "/>";
+      s += '<rect x="53" y="82" width="14" height="12" fill="#e2c3ab"/>';
+      s += '<ellipse cx="60" cy="60" rx="29" ry="30" fill="#ecd2bd"' + o + "/>";
+      s += '<path d="M31 62q-3-12 3-20M89 62q3-12-3-20" fill="none" stroke="#b9b6ae" stroke-width="7" stroke-linecap="round"/>';
+      s += '<path d="M30 40q30-14 60 0l-1 9q-29-12-58 0z" fill="#f0ebe0"' + o.replace('stroke-width="3"', 'stroke-width="2.4"') + "/>";
+      s += '<path d="M88 41q9-4 12 2-6 3-11 2zM88 45q8 2 9 9-6-1-10-6z" fill="#f0ebe0"' + o.replace('stroke-width="3"', 'stroke-width="2"') + "/>";
+      s += browsT.replace(/stroke="#4a423f"/g, 'stroke="#a9a49b"') + eyesT;
+      s += '<circle cx="48" cy="59" r="8.5" fill="#e8eef0" fill-opacity=".35"' + o.replace('stroke-width="3"', 'stroke-width="2.2"') + '/><circle cx="72" cy="59" r="8.5" fill="#e8eef0" fill-opacity=".35"' + o.replace('stroke-width="3"', 'stroke-width="2.2"') + "/>" + ln("M56.5 59h7", 2.2);
+      s += '<path d="M60 66v4" stroke="#c9a48c" stroke-width="2.4" stroke-linecap="round"/>';
+      s += '<path d="M60 71q-9-2-16 4 8 1 16-1 8 2 16 1-7-6-16-4z" fill="#a9a49b"' + o.replace('stroke-width="3"', 'stroke-width="2"') + "/>" + mouthT;
+      s += '<ellipse cx="38" cy="69" rx="4.5" ry="2.8" fill="#e3b1a8"/><ellipse cx="82" cy="69" rx="4.5" ry="2.8" fill="#e3b1a8"/>';
+    } else if (who === "oto") { // die Kassette: Spulen als Augen
+      var reel = function (cx, cy) {
+        var lid = mood === "soft" ? '<path d="M' + (cx - 10) + " " + cy + "a10 10 0 0 1 20 0z" + '" fill="#9690b3"' + o.replace('stroke-width="3"', 'stroke-width="2.2"') + "/>" : "";
+        var hub = mood === "think" ? '<circle cx="' + (cx + 2) + '" cy="' + (cy - 3) + '" r="4" fill="' + TEAM_INK + '"/>' : '<circle cx="' + cx + '" cy="' + cy + '" r="4" fill="' + TEAM_INK + '"/>';
+        var teeth = mood === "cheer" ? ln("M" + (cx - 5) + " " + (cy + 2) + "l5-5 5 5", 2.6) : hub + '<path d="M' + cx + " " + (cy - 8) + "v2M" + (cx + 7) + " " + (cy + 4) + "l-2-1M" + (cx - 7) + " " + (cy + 4) + 'l2-1" stroke="' + TEAM_INK + '" stroke-width="2" stroke-linecap="round"/>';
+        return '<circle cx="' + cx + '" cy="' + cy + '" r="10" fill="#efe6cf"' + o.replace('stroke-width="3"', 'stroke-width="2.4"') + "/>" + teeth + lid;
+      };
+      var mouthO = { happy: ln("M54 88q6 5 12 0", 2.6), cheer: '<path d="M53 86h14q0 9-7 9t-7-9z" fill="#5b4a3a"/>', think: ln("M56 89h8", 2.6), soft: ln("M55 88q5 3 10 0", 2.6) }[mood];
+      s += ln("M44 104v10", 3.4) + ln("M76 104v10", 3.4) + '<path d="M38 114h12M70 114h12" stroke="' + TEAM_INK + '" stroke-width="4" stroke-linecap="round"/>';
+      s += '<rect x="7" y="62" width="11" height="18" rx="5" fill="#9690b3"' + o + '/><rect x="102" y="62" width="11" height="18" rx="5" fill="#9690b3"' + o + "/>";
+      s += '<rect x="14" y="30" width="92" height="76" rx="12" fill="#aaa4c4"' + o + "/>";
+      s += '<rect x="22" y="37" width="76" height="16" rx="4" fill="#efe6cf"' + o.replace('stroke-width="3"', 'stroke-width="2.4"') + '/><path d="M29 45h40" stroke="#c9b9a0" stroke-width="2.4" stroke-linecap="round"/><circle cx="88" cy="45" r="3" fill="#d79a9a"/>';
+      s += '<rect x="26" y="58" width="68" height="24" rx="12" fill="#5b5466"' + o.replace('stroke-width="3"', 'stroke-width="2.4"') + "/>" + reel(44, 70) + reel(76, 70) + mouthO;
+      s += '<path d="M40 106l4-8h32l4 8" fill="#9690b3"' + o.replace('stroke-width="3"', 'stroke-width="2.4"') + "/>";
+      if (mood === "cheer") s += '<path d="M99 12v15M99 12q7 2 7 9" fill="none" stroke="' + TEAM_INK + '" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="95.5" cy="27.5" rx="4" ry="3" fill="#d4b26a"' + o.replace('stroke-width="3"', 'stroke-width="2.2"') + "/>";
+    } else if (who === "kuro") { // die Boten-Krähe
+      var eye = function (cx) {
+        if (mood === "cheer") return '<circle cx="' + cx + '" cy="56" r="7" fill="#efe6cf"' + o.replace('stroke-width="3"', 'stroke-width="2.2"') + "/>" + ln("M" + (cx - 4) + " 58l4-4 4 4", 2.4);
+        if (mood === "soft") return '<circle cx="' + cx + '" cy="56" r="7" fill="#efe6cf"' + o.replace('stroke-width="3"', 'stroke-width="2.2"') + "/>" + ln("M" + (cx - 4) + " 56q4 3 8 0", 2.4);
+        var dx = mood === "think" ? 2 : 0, dy = mood === "think" ? -2 : 0;
+        return '<circle cx="' + cx + '" cy="56" r="7" fill="#efe6cf"' + o.replace('stroke-width="3"', 'stroke-width="2.2"') + '/><circle cx="' + (cx + dx) + '" cy="' + (57 + dy) + '" r="3.4" fill="' + TEAM_INK + '"/><circle cx="' + (cx + dx + 1.2) + '" cy="' + (55.6 + dy) + '" r="1" fill="#fff"/>';
+      };
+      var beak = mood === "cheer" ? '<path d="M53 64h14l-7 6z" fill="#d4b26a"' + o.replace('stroke-width="3"', 'stroke-width="2.4"') + '/><path d="M55 72h10l-5 6z" fill="#c9a24f"' + o.replace('stroke-width="3"', 'stroke-width="2.4"') + "/>" : '<path d="M52 64h16l-8 11z" fill="#d4b26a"' + o.replace('stroke-width="3"', 'stroke-width="2.4"') + '/><path d="M52 64h16" stroke="#b8933f" stroke-width="2"/>';
+      s += '<path d="M24 122q4-32 36-34 32 2 36 34z" fill="#4f5463"' + o + '/><path d="M26 118q6-18 18-22l-4 22z" fill="#5d6274"/>';
+      s += '<path d="M34 92l52 30" stroke="' + TEAM_INK + '" stroke-width="9" stroke-linecap="round"/><path d="M34 92l52 30" stroke="#c9a882" stroke-width="5" stroke-linecap="round"/>';
+      s += '<rect x="74" y="104" width="26" height="18" rx="4" fill="#c9a882"' + o + '/><path d="M74 110h26" stroke="' + TEAM_INK + '" stroke-width="2.4"/>';
+      s += '<circle cx="60" cy="58" r="30" fill="#4f5463"' + o + '/><path d="M60 28q8 10 3 18" fill="none" stroke="#6a7084" stroke-width="3" stroke-linecap="round"/>';
+      s += '<path d="M30 46q30-26 60 0z" fill="#b97a72"' + o + '/><path d="M22 48q38-8 76 0" fill="none" stroke="' + TEAM_INK + '" stroke-width="7" stroke-linecap="round"/><path d="M22 48q38-8 76 0" fill="none" stroke="#a96b64" stroke-width="3" stroke-linecap="round"/><circle cx="60" cy="31" r="3" fill="#e6c97a"' + o.replace('stroke-width="3"', 'stroke-width="2"') + "/>";
+      s += eye(48) + eye(72) + beak + '<ellipse cx="40" cy="67" rx="4.5" ry="2.8" fill="#c98f8a" opacity=".7"/><ellipse cx="80" cy="67" rx="4.5" ry="2.8" fill="#c98f8a" opacity=".7"/>';
     } else { // hana
       var eyesH = {
         happy: '<ellipse cx="49" cy="60" rx="4" ry="5" fill="#3f3540"/><ellipse cx="71" cy="60" rx="4" ry="5" fill="#3f3540"/><circle cx="50.5" cy="58" r="1.5" fill="#fff"/><circle cx="72.5" cy="58" r="1.5" fill="#fff"/>',
@@ -698,7 +748,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       s += brows + eyesH + mouthH;
       s += '<ellipse cx="41" cy="69" rx="5.5" ry="3.2" fill="#e3b1a8"/><ellipse cx="79" cy="69" rx="5.5" ry="3.2" fill="#e3b1a8"/>';
     }
-    var names = { neji: "Neji", mochi: "Mochi", hana: "Hana" };
+    var names = { neji: "Neji", mochi: "Mochi", hana: "Hana", tetsu: "Tetsu", oto: "Oto", kuro: "Kuro" };
     return '<svg viewBox="0 0 120 120" class="tsvg" role="img" aria-label="' + names[who] + '">' + s + "</svg>";
   }
 
@@ -739,7 +789,38 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       "Nach 25 Minuten lohnt sich eine kleine Pause zum Strecken.",
       "Stolz sein ist erlaubt! Jedes gelernte Zeichen ist ein kleines Stück Japan in deinem Kopf."] }
   };
-  var TEAM_ORDER = ["hana", "neji", "mochi"];
+  TEAM.tetsu = { name: "Tetsu", role: "erzählt von Japan", tips: [
+    "Hängt man „-san“ an einen Namen, ist das höflich – an den eigenen aber nie. „Ich bin Tanaka-san“ sagt also niemand.",
+    "„Itadakimasu“ sagt man vor dem Essen, „Gochisōsama deshita“ danach. Beides ist ein Dank – an die Köche und ans Essen selbst.",
+    "Mit „Sumimasen“ entschuldigst du dich, bedankst dich oder rufst die Bedienung. Ein echtes Allzweckwort.",
+    "Japanisch hat Höflichkeitsstufen. Mit der -masu-Form liegst du bei Fremden immer richtig; die kurze Form ist für Freunde.",
+    "Eine kleine Verbeugung gehört oft zum Gruß. Je tiefer, desto respektvoller – zum Glück reicht im Alltag ein Nicken.",
+    "„Otsukaresama“ sagt man nach getaner Arbeit, etwa „danke für deine Mühe“. Das hört man jeden Abend im Büro.",
+    "In Japan nennt man sich meist beim Familiennamen. Den Vornamen benutzen vor allem Familie und enge Freunde.",
+    "Die 4 liest man lieber よん als し, denn し klingt wie „Tod“. Darum fehlt in manchen Häusern das vierte Stockwerk.",
+    "„Kanpai!“ heißt „Prost“ – wörtlich „trockenes Glas“. Austrinken muss man trotzdem nicht.",
+    "Viele Fremdwörter kommen in Katakana daher: テレビ (terebi) ist der Fernseher, nach dem englischen „television“."] };
+  TEAM.oto = { name: "Oto", role: "hört ganz genau hin", tips: [
+    "Lange Vokale zählen doppelt: おばさん (Tante) und おばあさん (Oma) unterscheiden sich nur durch die Länge des „a“.",
+    "Das kleine っ ist eine kurze Pause vor dem nächsten Laut: きて (komm) und きって (Briefmarke) sind zwei verschiedene Wörter.",
+    "Das „u“ in です und ます ist meist fast stumm: eher „dess“ und „mass“ als „de-su“ und „ma-su“.",
+    "Das japanische „r“ liegt zwischen r und l: Die Zungenspitze tippt kurz hinter die oberen Zähne.",
+    "ん bekommt einen ganzen Takt: しんぶん (Zeitung) spricht man in vier gleich langen Schritten, shi-n-bu-n.",
+    "Japanisch hat eine Tonhöhe statt Betonung: はし heißt je nach Melodie „Brücke“ oder „Essstäbchen“. Hör auf die Melodie.",
+    "Stell das Tempo auf „Langsam“ und sprich gleichzeitig mit. Dieses Mitsprechen trainiert Ohr und Mund zusammen.",
+    "ふ ist kein deutsches „f“: Die Lippen bleiben locker offen, als würdest du eine Kerze sanft auspusten.",
+    "Alle Silben sind etwa gleich lang. Sprich gleichmäßig wie ein Metronom, dann klingst du gleich natürlicher."] };
+  TEAM.kuro = { name: "Kuro", role: "bringt das Wort des Tages", tips: [] };
+  var TEAM_ORDER = ["hana", "neji", "mochi", "tetsu", "oto", "kuro"];
+  function wordOfDay(l) { // jeden Tag ein anderes Wort pro Stufe, am selben Tag immer dasselbe
+    var key = dayStr(0) + l.id, h = 5381;
+    for (var i = 0; i < key.length; i++) h = (h * 33 + key.charCodeAt(i)) >>> 0;
+    return l.words[h % l.words.length];
+  }
+  function kuroSay(l) {
+    var w = wordOfDay(l), read = w.kanji !== w.kana ? " (" + w.kana + ", " + w.romaji + ")" : " (" + w.romaji + ")";
+    teamSay("kuro", "happy", "Post für dich! Wort des Tages aus " + l.label + ": " + w.kanji + read + " – " + w.de + ".", w.kana);
+  }
   function dayStr(offset) { var d = new Date(), x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + (offset || 0)); return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2); }
   function touchDay() { // Lerntage-Serie: zählt Tage, an denen mindestens eine Antwort gegeben wurde
     var d = S.progress.days || {}, today = dayStr(0);
@@ -753,9 +834,10 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     if (d) return "Schön, dass du wieder da bist. Heute geht es einfach weiter, ganz ohne schlechtes Gewissen.";
     return "Okaeri – willkommen im Laden! Wir sind Hana, Neji und Mochi und helfen dir beim Lernen. Heute reichen schon 10 Minuten.";
   }
-  function teamSay(who, mood, text) { S.teamMsg = { who: who, mood: mood || "happy", text: text }; }
+  function teamSay(who, mood, text, say) { S.teamMsg = { who: who, mood: mood || "happy", text: text, say: say }; }
   function teamNext() {
     var cur = S.teamMsg ? TEAM_ORDER.indexOf(S.teamMsg.who) : -1, who = TEAM_ORDER[(cur + 1) % TEAM_ORDER.length], t = TEAM[who].tips;
+    if (who === "kuro") return kuroSay(currentLevel());
     S.teamTip[who] = ((S.teamTip[who] === undefined ? Math.floor(rng() * t.length) : S.teamTip[who]) + 1) % t.length;
     teamSay(who, who === "mochi" ? "cheer" : "happy", t[S.teamTip[who]]);
   }
@@ -774,7 +856,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     box.className = "team" + (isNew ? " new" : "");
     box.innerHTML = '<div class="tplate">' + teamSVG(m.who, m.mood) + "</div>" +
       '<div class="tbubble" aria-live="polite"><p class="tname" id="teamName"><b>' + TEAM[m.who].name + "</b> " + TEAM[m.who].role + "</p>" +
-      '<p class="ttext" id="teamText">' + esc(m.text) + "</p>" +
+      '<p class="ttext" id="teamText">' + esc(m.text) + (m.say ? " " + sayBtn(m.say, "teamSay") : "") + "</p>" +
       '<div class="tact"><button type="button" class="tlink" id="teamNext">Nächster Tipp</button><button type="button" class="tlink quiet" id="teamHide">Ausblenden</button></div></div>';
   }
 
@@ -1183,7 +1265,12 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     if (t.id === "kPlay") { S.kanji.play = (S.kanji.play || 0) + 1; S.kanji.sel = null; renderKanji(); return; }
     if (t.id === "kanjiClose") { S.kanji = null; renderKanji(); return; }
     if (t.id === "kanjiBack") { var prev = S.kanji.hist.pop(); S.kanji = { ch: prev, sel: null, hist: S.kanji.hist, play: 0 }; renderKanji(true); return; }
-    if (t.dataset.say !== undefined) { var hadMsg = S.audioMsg; speak(t.dataset.say); if (S.audioMsg !== hadMsg) renderAudio(); return; }
+    if (t.dataset.say !== undefined) {
+      var hadMsg = S.audioMsg; speak(t.dataset.say);
+      if (!S.otoHeard && !$("team").contains(t)) { S.otoHeard = true; var ot = TEAM.oto.tips; teamSay("oto", "cheer", "Gut, dass du reinhörst! " + ot[Math.floor(rng() * ot.length)]); renderTeam(); }
+      if (S.audioMsg !== hadMsg) renderAudio();
+      return;
+    }
     if (t.dataset.rate) { S.slow = t.dataset.rate === "slow"; save(); renderAudio(); return; }
     if (t.id === "audioTest") { S.audioMsg = null; speak("こんにちは"); renderAudio(); return; }
     if (t.id === "audioMsgClose") { S.audioMsg = null; renderAudio(); return; }
@@ -1196,7 +1283,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     if (t.id === "backupApply") { if (importBackup($("backupCode").value)) render(); renderBackup(); return; }
     if (t.id === "backupCopy") {
       var ta = $("backupCode"); ta.value = backupCode();
-      var done = function (ok) { $("backupMsg").textContent = ok ? "Code kopiert." : "Kopieren ging nicht – markiere den Code und kopiere ihn von Hand."; };
+      var done = function (ok) { var m = $("backupMsg"); if (m) m.textContent = ok ? "Code kopiert." : "Kopieren ging nicht – markiere den Code und kopiere ihn von Hand."; }; // Box kann inzwischen zu sein
       try { navigator.clipboard.writeText(ta.value).then(function () { done(true); }, function () { ta.select(); done(document.execCommand("copy")); }); }
       catch (e) { ta.select(); done(document.execCommand("copy")); }
       return;
@@ -1207,6 +1294,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       S.wlQuery = ""; S.wlLimit = WL_PAGE; S.level = t.dataset.level; S.card = 0; S.flipped = false; S.order = null; S.quiz = null;
       var locked = levelState(S.progress, levelIndex(S.level)) === "locked"; S.tab = locked ? "test" : "learn";
       if (locked) teamSay("neji", "think", "Diese Stufe ist noch gesperrt. Kannst du sie schon? Dann mach direkt den Einstufungstest – ab 80 % ist sie frei.");
+      else kuroSay(currentLevel());
       save(); render(); return;
     }
     if (t.dataset.kgroup) { S.kanaGroup = t.dataset.kgroup; S.flipped = false; render(); return; }
