@@ -235,6 +235,23 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     eq(r, [true, ["酒", "飲"]]);
   });
 
+  results.push("Unit: Nachzeichnen (Strich-Erkennung)");
+  await test("Strich-Erkennung: genau nachgefahren = richtig, leicht zittrig = richtig, umgekehrt = falsche Richtung, 30 daneben = falsch", async () => {
+    const r = await ev(() => { const J = window.NihongoStufen.judgeStroke, d = "M10,50L90,50";
+      return [J([[10, 50], [50, 50], [90, 50]], d), J([[11, 53], [30, 47], [50, 54], [70, 47], [89, 52]], d), J([[90, 50], [50, 50], [10, 50]], d), J([[10, 80], [90, 80]], d)].map(x => [x.ok, x.reversed]); });
+    eq(r, [[true, false], [true, false], [false, true], [false, false]]);
+  });
+  await test("Kurze Striche (Punkte): ein kurzes Antippen an der richtigen Stelle zählt, weit daneben nicht", async () => {
+    const r = await ev(() => { const J = window.NihongoStufen.judgeStroke, d = "M50,40l4,6"; return [J([[51, 41], [53, 45]], d).ok, J([[52, 43]], d).ok, J([[20, 90], [22, 93]], d).ok]; });
+    eq(r, [true, true, false]);
+  });
+  await test("Strichdaten: jedes Kana der App (Grundzeichen, が/ぱ-Reihen, kleine ゃゅょ, alle als Hiragana und Katakana) hat Strichpfade", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen, miss = new Set();
+      N.LEVELS[0].items.forEach(it => [...it.kana, ...N.toKata(it.kana)].forEach(c => { if (!(N.KANA_PATHS[c] || []).length) miss.add(c); }));
+      return [[...miss], N.KANA_PATHS["あ"].length, N.KANA_PATHS["ツ"].length, N.KANA_PATHS["き"].length]; });
+    eq(r, [[], 3, 3, 4]);
+  });
+
   results.push("Unit: Bestehen & Freischalten");
   await test("Bestehensgrenze 80 %: 9/12 nicht bestanden, 10/12 bestanden, 0/0 nicht bestanden", async () => {
     eq(await ev(() => { const N = window.NihongoStufen; return [N.passed(9, 12), N.passed(10, 12), N.passed(12, 12), N.passed(0, 0)]; }), [false, true, true, false]);
@@ -784,6 +801,78 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     const hidden = [!!(await p.$("#teamText")), await p.isVisible("#teamWake")];
     await p.click("#teamWake"); const back = await p.isVisible("#teamText");
     await k.c.close(); eq([hidden, back], [[false, true], true]);
+  });
+
+  results.push("E2E: Nachzeichnen");
+  async function tracePage(init) {
+    const c = await browser.newContext({ viewport: { width: 390, height: 800 } }); const p = await c.newPage(); const errs = [];
+    p.on("pageerror", e => errs.push(e.message));
+    await p.addInitScript(d => { if (!sessionStorage.getItem("i")) { sessionStorage.setItem("i", 1); localStorage.setItem("nihongo-stufen-v1", JSON.stringify(d)); } },
+      init || { progress: { unlocked: 1, passed: { kana: true }, best: {}, words: {} }, script: "kanji", level: "n5" });
+    await p.goto(URL); return { c, p, errs };
+  }
+  const openKanjiTrace = async (p, ch) => { await p.evaluate(c => { const b = document.createElement("button"); b.dataset.kanji = c; document.body.appendChild(b); b.click(); b.remove(); }, ch); await p.click("#kTrace"); };
+  // fährt einen Strich mit der Maus nach: Punkte aus dem Pfad, in Bildschirmkoordinaten der Zeichenfläche
+  async function drawPath(p, d, o = {}) {
+    const pts = await p.evaluate(([d, n]) => window.NihongoStufen.samplePath(d, n).map(q => [q[0], q[1]]), [d, 14]);
+    if (o.reverse) pts.reverse();
+    const box = await p.$eval("#traceArea", e => { const r = e.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; });
+    const at = q => [box.x + (q[0] + (o.dx || 0)) / 109 * box.w, box.y + (q[1] + (o.dy || 0)) / 109 * box.h];
+    await p.mouse.move(...at(pts[0])); await p.mouse.down();
+    for (const q of pts.slice(1)) await p.mouse.move(...at(q), { steps: 2 });
+    await p.mouse.up();
+  }
+  const strokesOf = (p, ch) => p.evaluate(c => window.NihongoStufen.KDATA.K[c] ? window.NihongoStufen.KDATA.K[c][4] : window.NihongoStufen.KANA_PATHS[c], ch);
+  const traceState = p => p.evaluate(() => { const t = window.NihongoStufen._state().trace; return t && { ci: t.ci, si: t.si, miss: t.miss, done: t.done, guide: t.guide }; });
+  await test("休 Strich für Strich nachgefahren: jeder Strich wird erkannt, am Ende „Geschafft“ ohne Fehler, und Hana lobt", async () => {
+    const k = await tracePage(); const p = k.p; await openKanjiTrace(p, "休");
+    const st = await strokesOf(p, "休"); const prog = [];
+    for (const d of st) { await drawPath(p, d); prog.push((await traceState(p)).si); }
+    const done = [await p.isVisible("#traceDone"), await p.textContent("#traceDone"), await p.$$eval("#traceArea .tdone", e => e.length)];
+    const who = await p.$eval("#team", e => e.dataset.who);
+    await k.c.close();
+    eq(prog, [1, 2, 3, 4, 5, 6]); eq([done[0], /Geschafft/.test(done[1]), /ohne Fehler/.test(done[1]), done[2], who], [true, true, true, 6, "hana"]); eq(k.errs, []);
+  });
+  await test("Fehler werden erklärt: falsche Richtung, falsche Stelle (Startpunkt wird gezeigt) und falsche Reihenfolge – der Strich zählt dann nicht", async () => {
+    const k = await tracePage(); const p = k.p; await openKanjiTrace(p, "休"); const st = await strokesOf(p, "休");
+    await drawPath(p, st[0], { reverse: true }); const m1 = await p.textContent("#traceMsg");
+    await drawPath(p, st[0], { dx: 35 }); const m2 = await p.textContent("#traceMsg"); const hint = await p.isVisible("#traceHint");
+    await drawPath(p, st[1]); const m3 = await p.textContent("#traceMsg"); const s = await traceState(p);
+    await k.c.close();
+    assert(/Richtung/.test(m1), m1); assert(/beginnt/.test(m2), m2); assert(/zuerst/.test(m3) && /Strich 1/.test(m3), m3); eq([hint, s.si, s.miss], [true, 0, 3]); eq(k.errs, []);
+  });
+  await test("Aus dem Gedächtnis: keine graue Vorlage; nach zwei Fehlversuchen wird der Strich vorgezeichnet", async () => {
+    const k = await tracePage(); const p = k.p; await openKanjiTrace(p, "休"); const st = await strokesOf(p, "休");
+    await p.click("#traceGuide"); const guides = await p.$$eval("#traceArea .tguide", e => e.length); const s = await traceState(p);
+    await drawPath(p, st[0], { dx: 40 }); const demo1 = !!(await p.$("#traceDemo"));
+    await drawPath(p, st[0], { dx: 40 }); const demo2 = !!(await p.$("#traceDemo"));
+    await k.c.close(); eq([s.guide, guides, demo1, demo2], [false, 0, false, true]); eq(k.errs, []);
+  });
+  await test("„Nächstes Kanji“ führt zum nächsten Kanji derselben Stufe; „Zurück“ öffnet wieder das Kanji-Fenster", async () => {
+    const k = await tracePage(); const p = k.p; await openKanjiTrace(p, "休");
+    for (const d of await strokesOf(p, "休")) await drawPath(p, d);
+    const want = await p.evaluate(() => { const K = window.NihongoStufen.KDATA.K, l = Object.keys(K).filter(c => K[c][3] === 0); return l[l.indexOf("休") + 1]; });
+    await p.click("#traceNext"); const now = await p.textContent("#traceChar");
+    await p.click("#traceBack"); const title = await p.textContent("#kTitle");
+    await k.c.close(); eq([now, title], [want, want]); eq(k.errs, []);
+  });
+  await test("Kana von der Zeichen-Karte nachzeichnen: あ mit 3 Strichen; きゃ erst き, dann ゃ", async () => {
+    const k = await tracePage({ progress: { unlocked: 0, passed: {}, best: {}, words: {} }, script: "furigana", level: "kana" }); const p = k.p;
+    await p.click("#cardTrace"); const c1 = await p.textContent("#traceChar");
+    for (const d of await strokesOf(p, "あ")) await drawPath(p, d);
+    const done1 = await p.isVisible("#traceDone"); await p.click("#traceBack");
+    await p.click("#kg-yoon"); await p.click("#cardTrace"); const c2 = await p.textContent("#traceChar");
+    for (const d of await strokesOf(p, "き")) await drawPath(p, d);
+    const c3 = await p.textContent("#traceChar");
+    for (const d of await strokesOf(p, "ゃ")) await drawPath(p, d);
+    const done2 = await p.isVisible("#traceDone");
+    await k.c.close(); eq([c1, done1, c2, c3, done2], ["あ", true, "き", "ゃ", true]); eq(k.errs, []);
+  });
+  await test("Zeichenfläche auf dem Handy: Wischen scrollt nicht (touch-action), kein horizontales Scrollen; „Strich zeigen“ zeichnet vor", async () => {
+    const k = await tracePage(); const p = k.p; await openKanjiTrace(p, "語");
+    const r = await p.evaluate(() => [getComputedStyle(document.getElementById("traceArea")).touchAction, document.querySelector(".ksheet").scrollWidth > document.querySelector(".ksheet").clientWidth + 1]);
+    await p.click("#traceShow"); const demo = !!(await p.$("#traceDemo"));
+    await k.c.close(); eq([r[0], r[1], demo], ["none", false, true]); eq(k.errs, []);
   });
 
   results.push("E2E: Robustheit");

@@ -16,6 +16,8 @@ oder `index.html` herunterladen und im Browser öffnen.
 - **Aussprache** für jedes Zeichen und jedes Wort über die Sprachausgabe des Geräts.
 - **Kanji-Bausteine:** alle 2.136 Jōyō-Kanji (plus weitere aus den Wörtern) – zerlegt in ihre Bausteine,
   mit Erklärung, warum sie so zusammengesetzt sind, Lesungen und Strichfolge-Animation.
+- **Nachzeichnen:** jedes Kanji und jedes Kana Strich für Strich mit Finger oder Maus nachfahren – auf Übungspapier mit Vorlage
+  oder aus dem Gedächtnis. Die App prüft Form, Startpunkt, Richtung und Reihenfolge und sagt bei Fehlern, woran es lag.
 - **Fortschritt sichern:** als Datei oder Code mitnehmen – auf ein neues Gerät oder eine andere Adresse der App.
 
 ## Das Laden-Team
@@ -39,7 +41,7 @@ im ruhigen Stil gemütlicher Reparatur-Spiele:
 | Datei | Inhalt |
 |---|---|
 | `index.html` | die ganze App: Oberfläche, Logik und Daten |
-| `tests/run-tests.js` | 116 automatische Tests (Logik und echter Browser) |
+| `tests/run-tests.js` | 125 automatische Tests (Logik und echter Browser) |
 | `tests/monkey.js` | Zufalls-Klicktest: 24.000 zufällige Klicks auf Handy- und Desktop-Größe |
 | `docs/TESTPLAN.md` | was getestet wird und warum |
 | `LIZENZEN.md` | Herkunft und Lizenzen der Wort- und Kanji-Daten |
@@ -49,7 +51,7 @@ im ruhigen Stil gemütlicher Reparatur-Spiele:
 ```bash
 npm install
 npx playwright install chromium
-npm test               # 116 Tests
+npm test               # 125 Tests
 npm run test:zufall    # Zufalls-Klicktest
 npm run test:live      # dieselben Tests gegen die veröffentlichte Seite
 ```

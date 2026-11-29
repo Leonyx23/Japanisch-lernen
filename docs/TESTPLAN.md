@@ -20,8 +20,8 @@ Bewusst **nicht** automatisiert getestet: Schriftart-Laden von Google Fonts, rei
 
 ## Pyramide
 
-- **54 Unit-Tests**: schnell, reine Funktionen (`toKata`, `displayText`, `buildQuiz`, `applyTestResult`, `answerWord` …)
-- **62 E2E-Tests**: echter Browser, klicken wie ein Nutzer
+- **57 Unit-Tests**: schnell, reine Funktionen (`toKata`, `displayText`, `buildQuiz`, `applyTestResult`, `answerWord` …)
+- **68 E2E-Tests**: echter Browser, klicken wie ein Nutzer
 - **Manuell (vor jeder Veröffentlichung, ~5 Min.)**: siehe Checkliste unten
 
 ## Ausführen
@@ -82,6 +82,12 @@ Beide beenden sich mit Code 1, wenn etwas fehlschlägt. Auf GitHub laufen sie be
 | S2 | Stand als Datei gesichert | in frischem Browser laden | Stufen, Bestwerte und Lernkartei identisch, auch nach Neuladen |
 | S3 | kaputter Sicherungscode | „Code übernehmen“ | Meldung „lässt sich nicht lesen“, Fortschritt unverändert |
 | S4 | App öffnen | alle Netzwerk-Anfragen mitschneiden | keine Anfrage an fremde Server (keine Google-Schriften) |
+| N1 | Linie M10,50→90,50 | genau / zittrig / umgekehrt / 30 daneben nachfahren | richtig / richtig / „falsche Richtung“ / falsch |
+| N2 | 休 im Übungsblatt | alle 6 Striche mit der Maus nachfahren | jeder Strich zählt, „Geschafft! Ganz ohne Fehler.“, Hana lobt |
+| N3 | 休, Strich 1 | umgekehrt / 35 daneben / Strich 2 zuerst | „Richtung“ / „beginnt am Punkt“ mit Startpunkt / „zuerst kommt Strich 1“; der Strich zählt nicht |
+| N4 | „Ohne Vorlage“ | zwei Fehlversuche | keine graue Vorlage; nach dem zweiten Fehlversuch wird der Strich vorgezeichnet |
+| N5 | Kana-Karte | あ und きゃ nachzeichnen | あ mit 3 Strichen; bei きゃ erst き, dann ゃ |
+| N6 | Toleranz (Handprüfung) | 82 Striche aus 10 Zeichen versetzt, zittrig, 15 % größer / 20 daneben | alle erkannt / alle abgelehnt |
 | E5 | Handy 390 px | alle Stufen × alle Reiter (inkl. Wörter, Kanji) und die Kanji-Ansicht | kein horizontales Scrollen, Reiterleiste vollständig sichtbar |
 
 ## Manuelle Checkliste
