@@ -4,7 +4,9 @@ const { chromium } = require("playwright");
 const fs = require("fs");
 const path = require("path");
 
-const URL = "file://" + path.join(__dirname, "..", "index.html");
+// Standard: die lokale index.html. Mit APP_URL=https://… läuft dieselbe Prüfung gegen die veröffentlichte Seite.
+const URL = process.env.APP_URL || "file://" + path.join(__dirname, "..", "index.html");
+const LAUNCH = /^https?:/.test(URL) && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {};
 
 let pass = 0, fail = 0;
 const results = [];
@@ -16,7 +18,7 @@ function assert(c, msg) { if (!c) throw new Error(msg || "Assertion fehlgeschlag
 function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((msg || "") + " erwartet " + JSON.stringify(b) + ", erhalten " + JSON.stringify(a)); }
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(LAUNCH);
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
   const errors = [];
@@ -638,7 +640,8 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
   results.push("E2E: Korrekturen aus dem Audit");
   await test("Lädt nichts von fremden Servern (keine Google-Schriften) – alle Anfragen bleiben lokal", async () => {
     const c = await browser.newContext(); const p = await c.newPage(); const ext = [];
-    p.on("request", r => { if (!/^(file|data|blob):/.test(r.url())) ext.push(r.url()); });
+    const own = /^https?:/.test(URL) ? new globalThis.URL(URL).origin : null; // die eigene Adresse zählt als lokal
+    p.on("request", r => { if (!/^(file|data|blob):/.test(r.url()) && !(own && r.url().startsWith(own))) ext.push(r.url()); });
     await p.goto(URL); await p.waitForLoadState("networkidle");
     await c.close(); eq(ext, []);
   });
@@ -681,6 +684,14 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     const r = await p.evaluate(() => [window.__saved.filename, JSON.parse(window.__saved.data).progress.unlocked, document.getElementById("backupMsg").textContent]);
     await c.close(); eq([/^nihongo-fortschritt-.*\.json$/.test(r[0]), r[1], /gespeichert/.test(r[2])], [true, 3, true]);
   });
+  await test("„Code kopieren“ und sofort „Schließen“: die späte Rückmeldung führt zu keinem Fehler", async () => {
+    const c = await browser.newContext(); const p = await c.newPage(); const errs = [];
+    p.on("pageerror", e => errs.push(e.message));
+    await p.addInitScript(() => { try { Object.defineProperty(navigator, "clipboard", { value: { writeText: () => new Promise(r => setTimeout(r, 100)) } }); } catch (e) {} });
+    await p.goto(URL); await p.click("#backupBtn"); await p.click("#backupCopy"); await p.click("#backupClose");
+    await p.waitForTimeout(300);
+    await c.close(); eq(errs, []);
+  });
   await test("Fortschritt per Code: kaputter Code ändert nichts und sagt es; gültiger Code wird übernommen", async () => {
     const c = await browser.newContext(); const p = await c.newPage();
     await p.goto(URL); await p.click("#backupBtn");
@@ -702,17 +713,18 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     const c = await browser.newContext({ viewport: { width: 390, height: 800 } }); const p = await c.newPage(); const errs = [];
     p.on("pageerror", e => errs.push(e.message));
     if (clockTime) await p.clock.setFixedTime(new Date(clockTime));
+    await p.addInitScript(() => { if (window.speechSynthesis) window.speechSynthesis.speak = u => setTimeout(() => u.onstart && u.onstart(), 0); }); // Ton „startet“ sofort
     if (init) await p.addInitScript(d => { if (!sessionStorage.getItem("i")) { sessionStorage.setItem("i", 1); localStorage.setItem("nihongo-stufen-v1", JSON.stringify(d)); } }, init);
     await p.goto(URL); return { c, p, errs };
   }
   const team = p => p.evaluate(() => { const t = document.getElementById("team"); return { who: t.dataset.who, mood: t.dataset.mood, text: (document.getElementById("teamText") || {}).textContent || "", label: (t.querySelector("svg") || { getAttribute: () => "" }).getAttribute("aria-label") }; });
-  await test("Drei Figuren reihum: „Nächster Tipp“ wechselt zwischen Hana, Neji und Mochi, jede mit eigenem Tipp und eigenem Bild", async () => {
+  await test("Sechs Figuren reihum: „Nächster Tipp“ zeigt Hana, Neji, Mochi, Tetsu, Oto und Kuro je einmal, jede mit eigenem Tipp und eigenem Bild", async () => {
     const k = await teamPage(); const seen = [];
-    for (let i = 0; i < 3; i++) { await k.p.click("#teamNext"); seen.push(await team(k.p)); }
+    for (let i = 0; i < 6; i++) { await k.p.click("#teamNext"); seen.push(await team(k.p)); }
     const over = await k.p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
     await k.c.close();
-    eq(seen.map(x => x.who).sort(), ["hana", "mochi", "neji"]); eq(seen.map(x => x.label), seen.map(x => x.who.charAt(0).toUpperCase() + x.who.slice(1)));
-    eq(new Set(seen.map(x => x.text)).size, 3); assert(seen.every(x => x.text.length > 20), JSON.stringify(seen)); eq([over, k.errs], [false, []]);
+    eq(seen.map(x => x.who).sort(), ["hana", "kuro", "mochi", "neji", "oto", "tetsu"]); eq(seen.map(x => x.label), seen.map(x => x.who.charAt(0).toUpperCase() + x.who.slice(1)));
+    eq(new Set(seen.map(x => x.text)).size, 6); assert(seen.every(x => x.text.length > 20), JSON.stringify(seen)); eq([over, k.errs], [false, []]);
   });
   await test("Lerntage: gestern geübt, 4 Tage in Folge → Mochi nennt die Serie; eine Antwort heute macht Tag 5 daraus", async () => {
     const k = await teamPage({ progress: { unlocked: 1, passed: { kana: true }, best: {}, words: {}, days: { last: "2026-11-28", streak: 4 } }, script: "kanji", level: "n5" }, "2026-11-29T10:00:00");
@@ -748,6 +760,23 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     await p.click("#step-n3"); const locked = await team(p);
     await p.click("#tab-kanji"); await p.click("#kgrid .kcell"); await p.click("#kanjiClose"); const kan = await team(p);
     await k.c.close(); eq([locked.who, /Einstufungstest/.test(locked.text), kan.who, /Baustein/.test(kan.text)], ["neji", true, "hana", true]); eq(k.errs, []);
+  });
+  await test("Kuro bringt beim Öffnen einer Stufe das Wort des Tages aus genau dieser Stufe – am selben Tag immer dasselbe, mit Lautsprecher", async () => {
+    const init = { progress: { unlocked: 2, passed: { kana: true, n5: true }, best: {}, words: {} }, script: "kanji", level: "kana" };
+    const k = await teamPage(init, "2026-11-29T10:00:00"); const p = k.p;
+    await p.click("#step-n4"); const t1 = await team(p);
+    const inLevel = await p.evaluate(txt => window.NihongoStufen.LEVELS[2].words.some(w => txt.includes(w.kanji) && txt.includes(w.de)), t1.text);
+    const say = await p.getAttribute("#teamSay", "data-say");
+    await p.click("#teamSay"); const afterSay = await team(p); // eigener Lautsprecher: Kuro bleibt stehen
+    await p.reload(); await p.click("#step-n4"); const t2 = await team(p);
+    await k.c.close();
+    eq([t1.who, /Wort des Tages/.test(t1.text), inLevel, !!say, afterSay.who, t2.text === t1.text], ["kuro", true, true, true, "kuro", true]); eq(k.errs, []);
+  });
+  await test("Erster Lautsprecher-Tipp → Oto gibt einen Aussprache-Tipp; danach übernimmt Oto nicht bei jedem Antippen", async () => {
+    const k = await teamPage(); const p = k.p;
+    await p.click("#sayCard"); const first = await team(p);
+    await p.click("#teamNext"); const next = await team(p); await p.click("#sayCard"); const again = await team(p);
+    await k.c.close(); eq([first.who, next.who, again.who], ["oto", "kuro", "kuro"]); assert(first.text.length > 30, first.text); eq(k.errs, []);
   });
   await test("Ausblenden bleibt nach dem Neuladen; „Laden-Team aufwecken“ holt es zurück", async () => {
     const k = await teamPage(); const p = k.p;

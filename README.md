@@ -20,23 +20,26 @@ oder `index.html` herunterladen und im Browser öffnen.
 
 ## Das Laden-Team
 
-![Hana, Neji und Mochi](docs/laden-team.png)
+![Hana, Neji, Mochi, Tetsu, Oto und Kuro](docs/laden-team.png)
 
-Drei Figuren aus einem kleinen Reparaturladen in Tokio begleiten dich beim Lernen – eigene Figuren für diese App,
+Sechs Figuren aus einem kleinen Reparaturladen in Tokio begleiten dich beim Lernen – eigene Figuren für diese App,
 im ruhigen Stil gemütlicher Reparatur-Spiele:
 
 - **Hana** gibt Lerntipps: wie man sich Wörter und Kanji wirklich merkt.
 - **Neji**, ein Roboter aus einem alten Pager, kennt jede Funktion der App und hilft, wenn der Ton hakt.
 - **Mochi**, die Ladenkatze, motiviert: zählt deine Lerntage in Folge, jubelt bei bestandenen Tests und tröstet, wenn es noch nicht klappt.
+- **Tetsu**, der alte Ladenmeister, erzählt von Japan: Höflichkeit, Redewendungen, Alltag.
+- **Oto**, eine Kassette mit Spulen-Augen, gibt Tipps zu Aussprache und Hören – zum ersten Mal, sobald du einen Lautsprecher antippst.
+- **Kuro**, die Boten-Krähe, bringt beim Öffnen einer Stufe das Wort des Tages aus dieser Stufe (mit Lautsprecher).
 
-„Nächster Tipp“ wechselt reihum zwischen den dreien, „Ausblenden“ legt das Team schlafen.
+„Nächster Tipp“ wechselt reihum zwischen allen sechs, „Ausblenden“ legt das Team schlafen.
 
 ## Aufbau
 
 | Datei | Inhalt |
 |---|---|
 | `index.html` | die ganze App: Oberfläche, Logik und Daten |
-| `tests/run-tests.js` | 113 automatische Tests (Logik und echter Browser) |
+| `tests/run-tests.js` | 116 automatische Tests (Logik und echter Browser) |
 | `tests/monkey.js` | Zufalls-Klicktest: 24.000 zufällige Klicks auf Handy- und Desktop-Größe |
 | `docs/TESTPLAN.md` | was getestet wird und warum |
 | `LIZENZEN.md` | Herkunft und Lizenzen der Wort- und Kanji-Daten |
@@ -46,8 +49,9 @@ im ruhigen Stil gemütlicher Reparatur-Spiele:
 ```bash
 npm install
 npx playwright install chromium
-npm test               # 113 Tests
+npm test               # 116 Tests
 npm run test:zufall    # Zufalls-Klicktest
+npm run test:live      # dieselben Tests gegen die veröffentlichte Seite
 ```
 
 Bei jedem Push laufen beide automatisch auf GitHub (Reiter „Actions“).

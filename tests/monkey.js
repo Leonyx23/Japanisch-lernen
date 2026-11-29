@@ -3,10 +3,12 @@
 // Aufruf: npm run test:zufall
 const { chromium } = require("playwright");
 const path = require("path");
-const URL = "file://" + path.join(__dirname, "..", "index.html");
+// Standard: die lokale index.html. Mit APP_URL=https://… läuft dieselbe Prüfung gegen die veröffentlichte Seite.
+const URL = process.env.APP_URL || "file://" + path.join(__dirname, "..", "index.html");
+const LAUNCH = /^https?:/.test(URL) && process.env.HTTPS_PROXY ? { proxy: { server: process.env.HTTPS_PROXY } } : {};
 
 (async () => {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch(LAUNCH);
   const issues = new Set();
   for (const [seed, width, scheme] of [[1, 390, "light"], [2, 1200, "dark"], [3, 390, "dark"], [4, 800, "light"], [5, 390, "light"], [6, 390, "light"]]) {
     const ctx = await browser.newContext({ viewport: { width, height: 800 }, colorScheme: scheme });
