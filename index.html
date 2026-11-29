@@ -5,9 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Nihongo Stufen</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho+B1:wght@600;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
 /* Layout: eine Spalte wie ein Lernheft — oben Schrift-Wahl, dann die Stufenleiter (Kana → N1), darunter der Arbeitsbereich der gewählten Stufe. */
 :root {
@@ -23,8 +20,9 @@
   --ok-soft: #e1f1e7;
   --bad: #b3261e;
   --bad-soft: #f8e3e1;
-  --font-jp-display: "Shippori Mincho B1", "Hiragino Mincho ProN", "Yu Mincho", serif;
-  --font-body: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Noto Sans JP", system-ui, sans-serif;
+  /* Nur Schriften, die schon auf dem Gerät sind – keine Anfrage an fremde Server */
+  --font-jp-display: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "BIZ UDPMincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
+  --font-body: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
   --radius: 10px;
   --kc1: #2f4a8a; --kc2: #c23b22; --kc3: #2e7d4f; --kc4: #a86400;
 }
@@ -55,6 +53,9 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--ai); o
 header.top { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 header.top h1 { margin: 0; font-family: var(--font-jp-display); font-weight: 800; font-size: 2rem; line-height: 1.1; letter-spacing: .02em; }
 header.top h1 small { display: block; font-family: var(--font-body); font-size: .8rem; font-weight: 500; color: var(--ink-soft); letter-spacing: .08em; text-transform: uppercase; margin-top: 4px; }
+.top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.backup { background: var(--sheet); border-color: var(--rule); flex-direction: column; align-items: stretch; }
+.backup textarea { width: 100%; font: .78rem/1.4 ui-monospace, "SFMono-Regular", Consolas, monospace; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 8px; resize: vertical; }
 .reset { background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 4px 12px; font-size: .8rem; color: var(--ink-soft); }
 
 .label { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); font-weight: 700; margin: 0 0 8px; }
@@ -230,9 +231,14 @@ footer { color: var(--ink-soft); font-size: .78rem; }
 <div class="wrap">
   <header class="top">
     <h1>日本語ステップ<small>Japanisch lernen in Stufen · Kana bis JLPT N1</small></h1>
-    <button class="reset" id="resetBtn" type="button">Fortschritt zurücksetzen</button>
+    <div class="top-actions">
+      <button class="reset" id="backupBtn" type="button" aria-expanded="false">Fortschritt sichern</button>
+      <button class="reset" id="resetBtn" type="button">Fortschritt zurücksetzen</button>
+    </div>
   </header>
   <div id="confirmBox" hidden></div>
+  <div class="confirm notice" id="storeMsg" role="status" hidden></div>
+  <div class="confirm backup" id="backupBox" hidden></div>
 
   <section aria-labelledby="scriptLbl">
     <p class="label" id="scriptLbl">Schreibweise</p>
@@ -467,21 +473,50 @@ footer { color: var(--ink-soft); font-size: .78rem; }
 
   // ---------- Speicher ----------
   var KEY = "nihongo-stufen-v1";
+  function normalizeProgress(pr) { // unvollständige oder veraltete Spielstände reparieren statt abzustürzen; Unbrauchbares → null
+    if (!pr || typeof pr !== "object" || typeof pr.unlocked !== "number") return null;
+    ["passed", "best", "words"].forEach(function (f) { if (!pr[f] || typeof pr[f] !== "object") pr[f] = {}; });
+    pr.unlocked = Math.max(0, Math.min(LEVELS.length - 1, Math.floor(pr.unlocked) || 0));
+    return pr;
+  }
   function load() {
-    try {
-      var raw = localStorage.getItem(KEY);
-      if (raw) {
-        var d = JSON.parse(raw), pr = d && d.progress;
-        if (pr && typeof pr.unlocked === "number") { // unvollständige oder veraltete Spielstände reparieren statt abzustürzen
-          ["passed", "best", "words"].forEach(function (f) { if (!pr[f] || typeof pr[f] !== "object") pr[f] = {}; });
-          pr.unlocked = Math.max(0, Math.min(LEVELS.length - 1, Math.floor(pr.unlocked) || 0));
-          return d;
-        }
-      }
-    } catch (e) {}
+    try { var d = JSON.parse(localStorage.getItem(KEY)); if (d && normalizeProgress(d.progress)) return d; } catch (e) {}
     return { progress: freshProgress(), script: "furigana", level: "kana" };
   }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify({ progress: S.progress, script: S.script, level: S.level, wordDir: S.wordDir, slow: S.slow })); } catch (e) {} }
+  var storeWarned = false;
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify({ progress: S.progress, script: S.script, level: S.level, wordDir: S.wordDir, slow: S.slow })); }
+    catch (e) { // z. B. „Alle Cookies blockieren“: einmal Bescheid sagen statt still alles zu verlieren
+      if (storeWarned) return; storeWarned = true;
+      var b = $("storeMsg"); b.hidden = false;
+      b.innerHTML = '<span class="grow">Dein Fortschritt wird in diesem Browser nicht gespeichert, weil das Speichern blockiert ist (zum Beispiel durch „Alle Cookies blockieren“). Erlaube das Speichern für diese Seite, oder nimm deinen Stand mit „Fortschritt sichern“ mit.</span><button type="button" class="btn" id="storeMsgClose">OK</button>';
+    }
+  }
+  // Sichern & Laden: derselbe Stand als Datei oder als Code – zum Mitnehmen auf ein anderes Gerät oder eine andere Adresse
+  function backupCode() { return JSON.stringify({ app: "nihongo-stufen", v: 1, progress: S.progress, script: S.script }); }
+  function importBackup(text) {
+    var d = null; try { d = JSON.parse(text); } catch (e) {}
+    var pr = d && normalizeProgress(d.progress);
+    if (!pr) { S.backupMsg = "Dieser Code lässt sich nicht lesen – prüfe, ob er vollständig kopiert wurde. Dein Fortschritt bleibt unverändert."; return false; }
+    S.progress = pr; if (SCRIPTS.some(function (x) { return x.id === d.script; })) S.script = d.script;
+    S.quiz = null; S.round = null; S.backupMsg = "Fortschritt geladen.";
+    save(); return true;
+  }
+  function renderBackup() {
+    var box = $("backupBox"); box.hidden = !S.backupOpen; $("backupBtn").setAttribute("aria-expanded", !!S.backupOpen);
+    if (!S.backupOpen) { box.innerHTML = ""; return; }
+    box.innerHTML = '<p style="margin:0">So nimmst du deinen Stand mit – auf ein anderes Gerät oder eine andere Adresse der App: als Datei speichern oder den Code kopieren und dort wieder laden.</p>' +
+      '<textarea id="backupCode" rows="3" spellcheck="false" aria-label="Fortschritts-Code">' + esc(backupCode()) + "</textarea>" +
+      '<div class="row" style="margin:0"><button type="button" class="btn" id="backupSave">Als Datei speichern</button><button type="button" class="btn" id="backupCopy">Code kopieren</button>' +
+      '<button type="button" class="btn" id="backupLoad">Datei laden</button><input type="file" id="backupFile" accept=".json,application/json" hidden>' +
+      '<button type="button" class="btn primary" id="backupApply">Code übernehmen</button><button type="button" class="btn" id="backupClose">Schließen</button></div>' +
+      '<p class="muted" id="backupMsg" role="status" style="margin:0">' + esc(S.backupMsg || "") + "</p>";
+  }
+  function downloadBackup() {
+    var a = document.createElement("a"), url = URL.createObjectURL(new Blob([backupCode()], { type: "application/json" }));
+    a.href = url; a.download = "nihongo-fortschritt-" + new Date().toISOString().slice(0, 10) + ".json";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
 
   // ---------- Aussprache (Sprachausgabe des Geräts, Japanisch) ----------
   // Gesprochen wird immer die Kana-Lesung, nie das Kanji – so liest die Stimme garantiert die gelernte Lesung.
@@ -573,7 +608,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
   function renderLadder() {
     $("ladder").innerHTML = LEVELS.map(function (l, i) {
       var st = levelState(S.progress, i);
-      var txt = st === "passed" ? "Bestanden" + (S.progress.best[l.id] ? " · " + S.progress.best[l.id] + " %" : "") : st === "open" ? "Offen" : "Gesperrt";
+      var txt = st === "passed" ? "Bestanden" + (l.id in S.progress.best ? " · " + S.progress.best[l.id] + " %" : "") : st === "open" ? "Offen" : "Gesperrt";
       return '<button type="button" class="step" id="step-' + l.id + '" data-level="' + l.id + '" data-state="' + st + '" aria-current="' + (S.level === l.id) + '">' +
         (st === "passed" ? '<span class="hanko" aria-hidden="true">合格</span>' : "") +
         '<span class="lv">' + l.label + '</span><span class="nm">' + l.name + '</span><span class="st">' + txt + "</span></button>";
@@ -617,8 +652,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     var inner;
     if (!S.flipped) {
       var face = l.kana ? (S.script === "katakana" ? toKata(item.kana) : S.script === "romaji" ? item.romaji : item.kana) : null;
-      var isRomaji = l.kana ? S.script === "romaji" : S.script === "romaji";
-      inner = '<div><div class="big' + (isRomaji ? " romaji" : "") + '" id="cardFace">' + (l.kana ? esc(face) : displayHTML(item, S.script)) + '</div><div class="hint">Tippen zum Umdrehen</div></div>';
+      inner = '<div><div class="big' + (S.script === "romaji" ? " romaji" : "") + '" id="cardFace">' + (l.kana ? esc(face) : displayHTML(item, S.script)) + '</div><div class="hint">Tippen zum Umdrehen</div></div>';
     } else {
       var rows = l.kana
         ? [["Hiragana", item.kana, 1], ["Katakana", toKata(item.kana), 1], ["Rōmaji", item.romaji, 0]]
@@ -819,15 +853,15 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       return w.kanji.indexOf(q) >= 0 || toHira(w.kana).indexOf(qh) >= 0 || plain(w.romaji).indexOf(q) >= 0 || w.de.toLowerCase().indexOf(q) >= 0;
     });
   }
-  function wordlistItems(l) {
-    var boxes = S.progress.words, m = wordlistMatches(l);
+  function wordlistItems(m) {
+    var boxes = S.progress.words;
     if (!m.length) return '<li class="empty">Kein Wort gefunden. Versuch es mit einem anderen Suchbegriff.</li>';
     return m.slice(0, S.wlLimit || WL_PAGE).map(function (w) {
       return '<li><span class="w jp">' + displayHTML(w, S.script) + '</span><span class="d">' + esc(w.de) + "</span>" + sayBtn(w.kana, "say-" + w.id) + boxDots(boxes[w.id] || 0) + "</li>";
     }).join("");
   }
-  function wordlistMore(l) {
-    var m = wordlistMatches(l), shown = Math.min(m.length, S.wlLimit || WL_PAGE);
+  function wordlistMore(m) {
+    var shown = Math.min(m.length, S.wlLimit || WL_PAGE);
     return '<span class="muted tnum" id="wlCount">' + shown + " von " + m.length + " Wörtern</span>" +
       (m.length > shown ? '<button type="button" class="btn" id="moreWords">Weitere ' + Math.min(WL_PAGE, m.length - shown) + " anzeigen</button>" : "");
   }
@@ -841,7 +875,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
         '<div class="row"><button type="button" class="btn primary" id="startWords">Runde starten (' + Math.min(WORDS_PER_ROUND, l.words.length) + ' Wörter)</button><span class="muted tnum" id="wordsKnown">' + known + " von " + l.words.length + " Wörtern sicher</span></div>" +
         '<div class="bar" style="margin-top:12px"><i style="width:' + (known / l.words.length * 100) + '%"></i></div>' +
         '<div class="search"><label class="label" for="wlSearch">Wortliste durchsuchen</label><input type="search" id="wlSearch" autocomplete="off" placeholder="Kanji, Kana, Rōmaji oder Deutsch" value="' + esc(S.wlQuery || "") + '"></div>' +
-        '<ul class="wordlist" id="wordlist">' + wordlistItems(l) + "</ul>" + '<div class="row" id="wlMore">' + wordlistMore(l) + "</div>";
+        (function (m) { return '<ul class="wordlist" id="wordlist">' + wordlistItems(m) + "</ul>" + '<div class="row" id="wlMore">' + wordlistMore(m) + "</div>"; })(wordlistMatches(l));
       return html;
     }
     if (r.done) {
@@ -877,7 +911,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
           : "<p><b>Aufstiegstest " + l.label + "</b>: " + TEST_LEN + " Fragen, gemischt aus Bedeutung, Schreibweise und Lesung" + (l.kana ? " (Hiragana und Katakana)" : "") + ". Ab 80 % richtig ist die nächste Stufe frei. Antworten werden erst am Ende ausgewertet. Wechselst du währenddessen den Reiter, wird der Test abgebrochen.</p>")
         : "<p><b>Üben</b>: " + PRACTICE_LEN + " Fragen in deiner gewählten Schreibweise, mit sofortiger Rückmeldung. Zählt nicht für den Aufstieg.</p>";
       return intro + '<div class="row"><button type="button" class="btn primary" id="startQuiz">' + (isTest ? "Test starten" : "Übung starten") + "</button>" +
-        (S.progress.best[l.id] ? '<span class="muted">Bestes Testergebnis: ' + S.progress.best[l.id] + " %</span>" : "") + "</div>";
+        (l.id in S.progress.best ? '<span class="muted">Bestes Testergebnis: ' + S.progress.best[l.id] + " %</span>" : "") + "</div>";
     }
     if (q.done) return resultHTML(l, q);
     var cur = q.qs[q.i];
@@ -939,12 +973,16 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     }
   });
   document.addEventListener("click", function (e) { if (e.target.id === "kanjiSheet") { S.kanji = null; renderKanji(); } }); // Klick auf den Hintergrund schließt
+  document.addEventListener("change", function (e) {
+    if (e.target.id !== "backupFile" || !e.target.files[0]) return;
+    e.target.files[0].text().then(function (txt) { if (importBackup(txt)) render(); renderBackup(); });
+  });
   document.addEventListener("input", function (e) {
     if (e.target.id !== "wlSearch") return;
     S.wlQuery = e.target.value; S.wlLimit = WL_PAGE;
-    var l = currentLevel();
-    $("wordlist").innerHTML = wordlistItems(l); $("wlMore").innerHTML = wordlistMore(l);
+    refreshWordlist(currentLevel());
   });
+  function refreshWordlist(l) { var m = wordlistMatches(l); $("wordlist").innerHTML = wordlistItems(m); $("wlMore").innerHTML = wordlistMore(m); }
   document.addEventListener("click", function (e) {
     var t = e.target.closest("button"); if (!t) return;
     if (t.dataset.kanji) { openKanji(t.dataset.kanji); return; }
@@ -959,6 +997,18 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     if (t.dataset.rate) { S.slow = t.dataset.rate === "slow"; save(); renderAudio(); return; }
     if (t.id === "audioTest") { S.audioMsg = null; speak("こんにちは"); renderAudio(); return; }
     if (t.id === "audioMsgClose") { S.audioMsg = null; renderAudio(); return; }
+    if (t.id === "storeMsgClose") { $("storeMsg").hidden = true; return; }
+    if (t.id === "backupBtn" || t.id === "backupClose") { S.backupOpen = t.id === "backupBtn" && !S.backupOpen; S.backupMsg = ""; renderBackup(); return; }
+    if (t.id === "backupSave") { downloadBackup(); return; }
+    if (t.id === "backupLoad") { $("backupFile").click(); return; }
+    if (t.id === "backupApply") { if (importBackup($("backupCode").value)) render(); renderBackup(); return; }
+    if (t.id === "backupCopy") {
+      var ta = $("backupCode"); ta.value = backupCode();
+      var done = function (ok) { $("backupMsg").textContent = ok ? "Code kopiert." : "Kopieren ging nicht – markiere den Code und kopiere ihn von Hand."; };
+      try { navigator.clipboard.writeText(ta.value).then(function () { done(true); }, function () { ta.select(); done(document.execCommand("copy")); }); }
+      catch (e) { ta.select(); done(document.execCommand("copy")); }
+      return;
+    }
     var l = currentLevel();
     if (t.dataset.script) { S.script = t.dataset.script; if (S.quiz && !S.quiz.isTest) S.quiz = null; save(); render(); return; }
     if (t.dataset.level) { S.wlQuery = ""; S.wlLimit = WL_PAGE; S.level = t.dataset.level; S.card = 0; S.flipped = false; S.order = null; S.quiz = null; S.tab = levelState(S.progress, levelIndex(S.level)) === "locked" ? "test" : "learn"; save(); render(); return; }
@@ -976,7 +1026,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       case "startQuiz": case "restartQuiz": startQuiz(S.tab === "test"); break;
       case "startWords": S.round = startWordRound(l.id, S.progress.words, WORDS_PER_ROUND, rng); break;
       case "endWords": S.round = null; break;
-      case "moreWords": S.wlLimit = (S.wlLimit || WL_PAGE) + WL_PAGE; $("wordlist").innerHTML = wordlistItems(l); $("wlMore").innerHTML = wordlistMore(l); return;
+      case "moreWords": S.wlLimit = (S.wlLimit || WL_PAGE) + WL_PAGE; refreshWordlist(l); return;
       case "wordReveal": S.round.revealed = true; break;
       case "wordYes": case "wordNo":
         var res = answerWord(S.round, S.progress.words, t.id === "wordYes");

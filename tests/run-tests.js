@@ -635,6 +635,57 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     await k.c.close(); eq(over, []); eq(k.errs, []);
   });
 
+  results.push("E2E: Korrekturen aus dem Audit");
+  await test("Lädt nichts von fremden Servern (keine Google-Schriften) – alle Anfragen bleiben lokal", async () => {
+    const c = await browser.newContext(); const p = await c.newPage(); const ext = [];
+    p.on("request", r => { if (!/^(file|data|blob):/.test(r.url())) ext.push(r.url()); });
+    await p.goto(URL); await p.waitForLoadState("networkidle");
+    await c.close(); eq(ext, []);
+  });
+  await test("Speichern vom Browser blockiert: ein Hinweis erscheint (einmal), statt dass der Fortschritt still verloren geht", async () => {
+    const c = await browser.newContext(); const p = await c.newPage(); const errs = [];
+    p.on("pageerror", e => errs.push(e.message));
+    await p.addInitScript(() => { Storage.prototype.setItem = function () { throw new DOMException("blockiert", "SecurityError"); }; });
+    await p.goto(URL); await p.click("#step-n5");
+    const shown = [await p.isVisible("#storeMsg"), await p.textContent("#storeMsg")];
+    await p.click("#storeMsgClose"); await p.click("#step-kana");
+    const again = await p.isVisible("#storeMsg");
+    await c.close(); eq([shown[0], /nicht gespeichert/.test(shown[1]), again, errs], [true, true, false, []]);
+  });
+  const SAVED = { progress: { unlocked: 3, passed: { kana: true, n5: true, n4: true }, best: { n4: 92 }, words: { "n5-30194407": 3, "n5-893eb5d3": 1 } }, script: "romaji", level: "n4" };
+  await test("Fortschritt als Datei sichern und in einem frischen Browser laden: Stufen, Bestwerte und Lernkartei sind wieder da", async () => {
+    const ca = await browser.newContext({ acceptDownloads: true }); const pa = await ca.newPage();
+    await pa.addInitScript(d => localStorage.setItem("nihongo-stufen-v1", JSON.stringify(d)), SAVED);
+    await pa.goto(URL); await pa.click("#backupBtn");
+    const [dl] = await Promise.all([pa.waitForEvent("download"), pa.click("#backupSave")]);
+    const name = dl.suggestedFilename(), file = path.join(require("os").tmpdir(), "nihongo-test-" + Date.now() + ".json");
+    await dl.saveAs(file); await ca.close();
+    const cb = await browser.newContext(); const pb = await cb.newPage(); const errs = [];
+    pb.on("pageerror", e => errs.push(e.message));
+    await pb.goto(URL); await pb.click("#backupBtn"); await pb.setInputFiles("#backupFile", file);
+    await pb.waitForSelector("#backupMsg:has-text('geladen')");
+    const r = [await pb.getAttribute("#step-n4", "data-state"), await pb.getAttribute("#step-n3", "data-state"), await pb.getAttribute("#step-n2", "data-state"),
+      (await pb.textContent("#step-n4")).includes("92 %"), await pb.evaluate(() => window.NihongoStufen._state().progress.words)];
+    const reload = await (async () => { await pb.reload(); return pb.getAttribute("#step-n3", "data-state"); })();
+    await cb.close();
+    eq([/\.json$/.test(name), r, reload, errs], [true, ["passed", "open", "locked", true, { "n5-30194407": 3, "n5-893eb5d3": 1 }], "open", []]);
+  });
+  await test("Fortschritt per Code: kaputter Code ändert nichts und sagt es; gültiger Code wird übernommen", async () => {
+    const c = await browser.newContext(); const p = await c.newPage();
+    await p.goto(URL); await p.click("#backupBtn");
+    await p.fill("#backupCode", "kaputt{"); await p.click("#backupApply");
+    const bad = [await p.textContent("#backupMsg"), await p.getAttribute("#step-n5", "data-state")];
+    await p.fill("#backupCode", JSON.stringify({ app: "nihongo-stufen", v: 1, progress: SAVED.progress })); await p.click("#backupApply");
+    const good = [await p.textContent("#backupMsg"), await p.getAttribute("#step-n3", "data-state")];
+    await c.close(); assert(/nicht lesen/.test(bad[0]), bad[0]); eq([bad[1], /geladen/.test(good[0]), good[1]], ["locked", true, "open"]);
+  });
+  await test("Bestes Testergebnis von 0 % wird angezeigt (nicht verschluckt)", async () => {
+    const c = await browser.newContext(); const p = await c.newPage();
+    await p.addInitScript(() => localStorage.setItem("nihongo-stufen-v1", JSON.stringify({ progress: { unlocked: 1, passed: {}, best: { n5: 0 }, words: {} }, script: "kanji", level: "n5" })));
+    await p.goto(URL); await p.click("#tab-test"); const t = await p.textContent("#panel");
+    await c.close(); assert(/Bestes Testergebnis: 0 %/.test(t), t.slice(0, 300));
+  });
+
   results.push("E2E: Robustheit");
   await test("Unvollständiger Spielstand (ohne passed/best, unlocked außerhalb) führt nicht zum Absturz", async () => {
     const c5 = await browser.newContext(); const p5 = await c5.newPage(); const errs = [];
