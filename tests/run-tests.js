@@ -686,6 +686,66 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     await c.close(); assert(/Bestes Testergebnis: 0 %/.test(t), t.slice(0, 300));
   });
 
+  results.push("E2E: Laden-Team (Motivator)");
+  async function teamPage(init, clockTime) {
+    const c = await browser.newContext({ viewport: { width: 390, height: 800 } }); const p = await c.newPage(); const errs = [];
+    p.on("pageerror", e => errs.push(e.message));
+    if (clockTime) await p.clock.setFixedTime(new Date(clockTime));
+    if (init) await p.addInitScript(d => { if (!sessionStorage.getItem("i")) { sessionStorage.setItem("i", 1); localStorage.setItem("nihongo-stufen-v1", JSON.stringify(d)); } }, init);
+    await p.goto(URL); return { c, p, errs };
+  }
+  const team = p => p.evaluate(() => { const t = document.getElementById("team"); return { who: t.dataset.who, mood: t.dataset.mood, text: (document.getElementById("teamText") || {}).textContent || "", label: (t.querySelector("svg") || { getAttribute: () => "" }).getAttribute("aria-label") }; });
+  await test("Drei Figuren reihum: „Nächster Tipp“ wechselt zwischen Hana, Neji und Mochi, jede mit eigenem Tipp und eigenem Bild", async () => {
+    const k = await teamPage(); const seen = [];
+    for (let i = 0; i < 3; i++) { await k.p.click("#teamNext"); seen.push(await team(k.p)); }
+    const over = await k.p.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+    await k.c.close();
+    eq(seen.map(x => x.who).sort(), ["hana", "mochi", "neji"]); eq(seen.map(x => x.label), seen.map(x => x.who.charAt(0).toUpperCase() + x.who.slice(1)));
+    eq(new Set(seen.map(x => x.text)).size, 3); assert(seen.every(x => x.text.length > 20), JSON.stringify(seen)); eq([over, k.errs], [false, []]);
+  });
+  await test("Lerntage: gestern geübt, 4 Tage in Folge → Mochi nennt die Serie; eine Antwort heute macht Tag 5 daraus", async () => {
+    const k = await teamPage({ progress: { unlocked: 1, passed: { kana: true }, best: {}, words: {}, days: { last: "2026-11-28", streak: 4 } }, script: "kanji", level: "n5" }, "2026-11-29T10:00:00");
+    const start = await team(k.p);
+    await k.p.click("#tab-words"); await k.p.click("#startWords"); await k.p.click("#wordReveal"); await k.p.click("#wordYes");
+    const days = await k.p.evaluate(() => window.NihongoStufen._state().progress.days);
+    await k.c.close(); eq([start.who, /4 Tage in Folge/.test(start.text), days], ["mochi", true, { last: "2026-11-29", streak: 5 }]);
+  });
+  await test("Lücke in der Serie (zuletzt vor 3 Tagen): kein „in Folge“, die Serie beginnt mit der nächsten Antwort wieder bei 1", async () => {
+    const k = await teamPage({ progress: { unlocked: 1, passed: { kana: true }, best: {}, words: {}, days: { last: "2026-11-26", streak: 9 } }, script: "kanji", level: "n5" }, "2026-11-29T10:00:00");
+    const start = await team(k.p);
+    await k.p.click("#tab-practice"); await k.p.click("#startQuiz"); await k.p.click("#choice-0");
+    const days = await k.p.evaluate(() => window.NihongoStufen._state().progress.days);
+    await k.c.close(); eq([/in Folge/.test(start.text), days], [false, { last: "2026-11-29", streak: 1 }]);
+  });
+  await test("Test bestanden → Mochi jubelt mit Prozentzahl; nicht bestanden → Mochi tröstet und zeigt auf „Zum Wiederholen“", async () => {
+    const k = await teamPage(); const p = k.p;
+    const run = async (right) => { for (let i = 0; i < 12; i++) { const ix = await p.evaluate(r => { const q = window.NihongoStufen._state().quiz, c = q.qs[q.i].choices; return c.findIndex(x => x.correct === r); }, right); await p.click("#choice-" + ix); } return team(p); };
+    await p.click("#tab-test"); await p.click("#startQuiz"); const win = await run(true);
+    await p.click("#step-kana"); await p.click("#tab-test"); await p.click("#startQuiz"); const lose = await run(false);
+    await k.c.close();
+    eq([win.who, win.mood, /100 %/.test(win.text)], ["mochi", "cheer", true]); eq([lose.who, lose.mood, /Zum Wiederholen/.test(lose.text)], ["mochi", "soft", true]); eq(k.errs, []);
+  });
+  await test("Wörter-Runde geschafft → Hana meldet sich mit einem Wiederhol-Tipp", async () => {
+    const k = await teamPage({ progress: { unlocked: 1, passed: { kana: true }, best: {}, words: {} }, script: "kanji", level: "n5" }); const p = k.p;
+    await p.click("#tab-words"); await p.click("#startWords");
+    for (let i = 0; i < 8; i++) { await p.click("#wordReveal"); await p.click("#wordYes"); }
+    const t = await team(p); const done = !!(await p.$("#wordResult"));
+    await k.c.close(); eq([done, t.who], [true, "hana"]); assert(/morgen/.test(t.text), t.text);
+  });
+  await test("Gesperrte Stufe angetippt → Neji erklärt den Einstufungstest; erstes Kanji-Fenster → Hana gibt einen Baustein-Tipp", async () => {
+    const k = await teamPage(); const p = k.p;
+    await p.click("#step-n3"); const locked = await team(p);
+    await p.click("#tab-kanji"); await p.click("#kgrid .kcell"); await p.click("#kanjiClose"); const kan = await team(p);
+    await k.c.close(); eq([locked.who, /Einstufungstest/.test(locked.text), kan.who, /Baustein/.test(kan.text)], ["neji", true, "hana", true]); eq(k.errs, []);
+  });
+  await test("Ausblenden bleibt nach dem Neuladen; „Laden-Team aufwecken“ holt es zurück", async () => {
+    const k = await teamPage(); const p = k.p;
+    await p.click("#teamHide"); await p.reload();
+    const hidden = [!!(await p.$("#teamText")), await p.isVisible("#teamWake")];
+    await p.click("#teamWake"); const back = await p.isVisible("#teamText");
+    await k.c.close(); eq([hidden, back], [[false, true], true]);
+  });
+
   results.push("E2E: Robustheit");
   await test("Unvollständiger Spielstand (ohne passed/best, unlocked außerhalb) führt nicht zum Absturz", async () => {
     const c5 = await browser.newContext(); const p5 = await c5.newPage(); const errs = [];

@@ -16,13 +16,27 @@ oder `index.html` herunterladen und im Browser öffnen.
 - **Aussprache** für jedes Zeichen und jedes Wort über die Sprachausgabe des Geräts.
 - **Kanji-Bausteine:** alle 2.136 Jōyō-Kanji (plus weitere aus den Wörtern) – zerlegt in ihre Bausteine,
   mit Erklärung, warum sie so zusammengesetzt sind, Lesungen und Strichfolge-Animation.
+- **Fortschritt sichern:** als Datei oder Code mitnehmen – auf ein neues Gerät oder eine andere Adresse der App.
+
+## Das Laden-Team
+
+![Hana, Neji und Mochi](docs/laden-team.png)
+
+Drei Figuren aus einem kleinen Reparaturladen in Tokio begleiten dich beim Lernen – eigene Figuren für diese App,
+im ruhigen Stil gemütlicher Reparatur-Spiele:
+
+- **Hana** gibt Lerntipps: wie man sich Wörter und Kanji wirklich merkt.
+- **Neji**, ein Roboter aus einem alten Pager, kennt jede Funktion der App und hilft, wenn der Ton hakt.
+- **Mochi**, die Ladenkatze, motiviert: zählt deine Lerntage in Folge, jubelt bei bestandenen Tests und tröstet, wenn es noch nicht klappt.
+
+„Nächster Tipp“ wechselt reihum zwischen den dreien, „Ausblenden“ legt das Team schlafen.
 
 ## Aufbau
 
 | Datei | Inhalt |
 |---|---|
 | `index.html` | die ganze App: Oberfläche, Logik und Daten |
-| `tests/run-tests.js` | 100 automatische Tests (Logik und echter Browser) |
+| `tests/run-tests.js` | 112 automatische Tests (Logik und echter Browser) |
 | `tests/monkey.js` | Zufalls-Klicktest: 24.000 zufällige Klicks auf Handy- und Desktop-Größe |
 | `docs/TESTPLAN.md` | was getestet wird und warum |
 | `LIZENZEN.md` | Herkunft und Lizenzen der Wort- und Kanji-Daten |
@@ -32,7 +46,7 @@ oder `index.html` herunterladen und im Browser öffnen.
 ```bash
 npm install
 npx playwright install chromium
-npm test               # 100 Tests
+npm test               # 112 Tests
 npm run test:zufall    # Zufalls-Klicktest
 ```
 

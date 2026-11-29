@@ -24,18 +24,19 @@
   --font-jp-display: "Hiragino Mincho ProN", "Yu Mincho", "YuMincho", "BIZ UDPMincho", "Noto Serif JP", "Noto Serif CJK JP", serif;
   --font-body: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Yu Gothic UI", "Meiryo", "Noto Sans JP", "Noto Sans CJK JP", sans-serif;
   --radius: 10px;
+  --plate: #e6e8e1;
   --kc1: #2f4a8a; --kc2: #c23b22; --kc3: #2e7d4f; --kc4: #a86400;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --paper: #12151c; --sheet: #1b1f29; --ink: #e8eaf0; --ink-soft: #a2a9b9; --rule: #2f3544;
-    --ai: #8fa8e8; --ai-soft: #24304d; --shu: #ef6a50; --ok: #6fcf97; --ok-soft: #1d3527; --kc1: #8fa8e8; --kc2: #ef6a50; --kc3: #6fcf97; --kc4: #f0b44c;
+    --ai: #8fa8e8; --ai-soft: #24304d; --shu: #ef6a50; --ok: #6fcf97; --ok-soft: #1d3527; --plate: #2a2f3b; --kc1: #8fa8e8; --kc2: #ef6a50; --kc3: #6fcf97; --kc4: #f0b44c;
     --bad: #f28b82; --bad-soft: #3d2220; color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
   --paper: #12151c; --sheet: #1b1f29; --ink: #e8eaf0; --ink-soft: #a2a9b9; --rule: #2f3544;
-  --ai: #8fa8e8; --ai-soft: #24304d; --shu: #ef6a50; --ok: #6fcf97; --ok-soft: #1d3527; --kc1: #8fa8e8; --kc2: #ef6a50; --kc3: #6fcf97; --kc4: #f0b44c;
+  --ai: #8fa8e8; --ai-soft: #24304d; --shu: #ef6a50; --ok: #6fcf97; --ok-soft: #1d3527; --plate: #2a2f3b; --kc1: #8fa8e8; --kc2: #ef6a50; --kc3: #6fcf97; --kc4: #f0b44c;
   --bad: #f28b82; --bad-soft: #3d2220; color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -53,8 +54,26 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--ai); o
 header.top { display: flex; align-items: end; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 header.top h1 { margin: 0; font-family: var(--font-jp-display); font-weight: 800; font-size: 2rem; line-height: 1.1; letter-spacing: .02em; }
 header.top h1 small { display: block; font-family: var(--font-body); font-size: .8rem; font-weight: 500; color: var(--ink-soft); letter-spacing: .08em; text-transform: uppercase; margin-top: 4px; }
+.team { display: flex; gap: 14px; align-items: flex-start; }
+.tplate { flex: 0 0 auto; width: 76px; height: 76px; border-radius: 50%; background: var(--plate); border: 1px solid var(--rule); overflow: hidden; display: block; }
+.tplate svg { width: 100%; height: 100%; display: block; }
+.tbubble { position: relative; flex: 1; min-width: 0; background: var(--sheet); border: 1px solid var(--rule); border-radius: 4px 14px 14px 14px; padding: 10px 14px 8px; }
+.tbubble::before { content: ""; position: absolute; left: -7px; top: 22px; width: 12px; height: 12px; background: var(--sheet); border-left: 1px solid var(--rule); border-bottom: 1px solid var(--rule); transform: rotate(45deg); }
+.tname { margin: 0; font-size: .8rem; color: var(--ink-soft); }
+.tname b { color: var(--ink); margin-right: 2px; }
+.ttext { margin: 2px 0 0; line-height: 1.55; }
+.tact { display: flex; gap: 16px; margin-top: 4px; }
+.tlink { background: none; border: 0; padding: 4px 0; color: var(--ai); font-weight: 600; font-size: .85rem; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.tlink.quiet { color: var(--ink-soft); font-weight: 500; }
+.team.sleeping { align-items: center; gap: 10px; }
+.tminis { display: flex; }
+.tplate.mini { width: 34px; height: 34px; margin-right: -8px; opacity: .85; }
+.team.new .tplate { animation: thop .45s ease-out; }
+@keyframes thop { 0% { transform: translateY(0); } 35% { transform: translateY(-6px); } 70% { transform: translateY(1px); } 100% { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) { .team.new .tplate { animation: none; } }
+@media (max-width: 480px) { .tplate { width: 60px; height: 60px; } .team { gap: 12px; } }
 .top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
-.backup { background: var(--sheet); border-color: var(--rule); flex-direction: column; align-items: stretch; }
+.confirm.backup { background: var(--sheet); border-color: var(--rule); flex-direction: column; align-items: stretch; }
 .backup textarea { width: 100%; font: .78rem/1.4 ui-monospace, "SFMono-Regular", Consolas, monospace; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 8px; resize: vertical; }
 .reset { background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 4px 12px; font-size: .8rem; color: var(--ink-soft); }
 
@@ -253,9 +272,11 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     <div class="ladder" id="ladder"></div>
   </section>
 
+  <section class="team" id="team" aria-label="Laden-Team"></section>
+
   <section class="panel" id="panel" aria-live="polite"></section>
 
-  <footer>Stufen orientieren sich an den JLPT-Stufen (N5 = Einstieg, N1 = sehr fortgeschritten); Wortschatz (rund 7.700 Wörter) aus dem offenen Projekt „open-anki-jlpt-decks“ (MIT-Lizenz), deutsche Bedeutungen übersetzt; es gibt keine offizielle JLPT-Wortliste. Aufstiegstest: 12 Fragen, ab 80 % bestanden. Kanji-Zerlegung und Strichdaten: KanjiVG (CC BY-SA 3.0, Ulrich Apel); Lesungen: KANJIDIC (EDRDG, CC BY-SA). Dein Fortschritt wird nur in diesem Browser gespeichert.</footer>
+  <footer>Stufen orientieren sich an den JLPT-Stufen (N5 = Einstieg, N1 = sehr fortgeschritten); Wortschatz (rund 7.700 Wörter) aus dem offenen Projekt „open-anki-jlpt-decks“ (MIT-Lizenz), deutsche Bedeutungen übersetzt; es gibt keine offizielle JLPT-Wortliste. Aufstiegstest: 12 Fragen, ab 80 % bestanden. Kanji-Zerlegung und Strichdaten: KanjiVG (CC BY-SA 3.0, Ulrich Apel); Lesungen: KANJIDIC (EDRDG, CC BY-SA). Dein Fortschritt wird in diesem Browser gespeichert; mit „Fortschritt sichern“ nimmst du ihn auf ein anderes Gerät mit. Laden-Team (Hana, Neji, Mochi): eigene Figuren für diese App.</footer>
 </div>
 
 <script>
@@ -476,6 +497,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
   function normalizeProgress(pr) { // unvollständige oder veraltete Spielstände reparieren statt abzustürzen; Unbrauchbares → null
     if (!pr || typeof pr !== "object" || typeof pr.unlocked !== "number") return null;
     ["passed", "best", "words"].forEach(function (f) { if (!pr[f] || typeof pr[f] !== "object") pr[f] = {}; });
+    if (pr.days && (typeof pr.days.last !== "string" || typeof pr.days.streak !== "number")) delete pr.days;
     pr.unlocked = Math.max(0, Math.min(LEVELS.length - 1, Math.floor(pr.unlocked) || 0));
     return pr;
   }
@@ -485,7 +507,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
   }
   var storeWarned = false;
   function save() {
-    try { localStorage.setItem(KEY, JSON.stringify({ progress: S.progress, script: S.script, level: S.level, wordDir: S.wordDir, slow: S.slow })); }
+    try { localStorage.setItem(KEY, JSON.stringify({ progress: S.progress, script: S.script, level: S.level, wordDir: S.wordDir, slow: S.slow, team: S.team })); }
     catch (e) { // z. B. „Alle Cookies blockieren“: einmal Bescheid sagen statt still alles zu verlieren
       if (storeWarned) return; storeWarned = true;
       var b = $("storeMsg"); b.hidden = false;
@@ -584,11 +606,167 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     blocked: "Der Browser hat die Aussprache blockiert. Tippe den Lautsprecher-Knopf direkt an (nicht per Tastaturkürzel) und prüfe, ob die Seite stummgeschaltet ist.",
     novoice: "Auf diesem Gerät ist keine japanische Stimme installiert, daher klingt die Aussprache falsch oder bleibt stumm. Windows: Einstellungen → Zeit und Sprache → Sprache und Region → Japanisch hinzufügen (mit Sprachausgabe). iPhone: Einstellungen → Bedienungshilfen → Gesprochene Inhalte → Stimmen → Japanisch. Android: Einstellungen → Sprachausgabe → Japanisch installieren. In Chrome ist meist schon eine japanische Stimme dabei."
   };
+  var teamAudioMsg = null;
   function renderAudio() {
+    if (S.audioMsg && S.audioMsg !== teamAudioMsg && S.teamMsg) { teamSay("neji", "think", "Der Ton hakt? Oben steht, woran es liegt. Meistens fehlt nur die japanische Stimme, oder der Browser braucht nach der Installation einen Neustart."); renderTeam(); }
+    teamAudioMsg = S.audioMsg;
     $("audioCtl").innerHTML = '<span class="muted">Aussprache-Tempo</span><div class="seg" style="max-width:220px" role="group" aria-label="Aussprache-Tempo"><button type="button" id="rate-normal" data-rate="normal" aria-pressed="' + !S.slow + '">Normal</button><button type="button" id="rate-slow" data-rate="slow" aria-pressed="' + !!S.slow + '">Langsam</button></div><button type="button" class="btn" id="audioTest">Ton testen</button><span class="muted" id="voiceName">' + esc(voiceLabel()) + "</span>";
     var box = $("audioMsg");
     box.hidden = !S.audioMsg;
     box.innerHTML = S.audioMsg ? '<span class="grow">' + AUDIO_MSG[S.audioMsg] + '</span><button type="button" class="btn" id="audioMsgClose">OK</button>' : "";
+  }
+
+  // Laden-Team: Neji, Mochi, Hana – flache 2D-Porträts, gedämpfte Farben. teamSVG(wer, stimmung) → SVG-Text
+  // Stimmungen: happy (Standard), cheer (jubelt), think (überlegt), soft (tröstet/sanft)
+  var TEAM_INK = "#4a423f";
+  function teamSVG(who, mood) {
+    var o = ' stroke="' + TEAM_INK + '" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+    var ln = function (d, w) { return '<path d="' + d + '" fill="none"' + o.replace('stroke-width="3"', 'stroke-width="' + (w || 3) + '"') + "/>"; };
+    var s = "";
+    if (who === "neji") {
+      var face = {
+        happy: ln("M43 52q5-6 10 0") + ln("M67 52q5-6 10 0") + ln("M54 60q6 5 12 0", 2.6),
+        cheer: ln("M42 53l5-6 5 6") + ln("M66 53l5-6 5 6") + '<path d="M53 58h14q0 9-7 9t-7-9z" fill="#5b4a3a"/>' + '<path d="M80 36l1.6 3.4 3.4 1.6-3.4 1.6-1.6 3.4-1.6-3.4-3.4-1.6 3.4-1.6z" fill="#d4b26a"/>',
+        think: '<circle cx="50" cy="49" r="3" fill="#5b4a3a"/><circle cx="72" cy="49" r="3" fill="#5b4a3a"/>' + ln("M56 61h9", 2.6) + '<circle cx="40" cy="39" r="1.6" fill="#5b4a3a"/><circle cx="45" cy="38" r="1.6" fill="#5b4a3a"/>',
+        soft: ln("M43 50q5 5 10 0") + ln("M67 50q5 5 10 0") + ln("M55 60q5 3 10 0", 2.6) + '<rect x="39" y="56" width="7" height="4" rx="1" fill="#d7a3a0"/><rect x="74" y="56" width="7" height="4" rx="1" fill="#d7a3a0"/>'
+      }[mood];
+      s += ln("M60 24V11") + '<circle cx="60" cy="9" r="5" fill="#e6c97a"' + o + "/>";
+      s += '<rect x="13" y="66" width="13" height="22" rx="6" fill="#7f9f98"' + o + '/><rect x="94" y="66" width="13" height="22" rx="6" fill="#7f9f98"' + o + "/>";
+      s += '<rect x="24" y="23" width="72" height="92" rx="18" fill="#9dbab3"' + o + "/>";
+      s += '<path d="M80 25h-2a0 0 0 0 1 0 0v88h2a14 14 0 0 0 14-14V39a14 14 0 0 0-14-14z" fill="#89a9a1"/>';
+      s += '<rect x="32" y="32" width="56" height="40" rx="12" fill="#efe6cf"' + o + "/>" + face;
+      s += ln("M37 86h16", 2.6) + ln("M37 92h16", 2.6) + ln("M37 98h16", 2.6);
+      s += '<circle cx="75" cy="92" r="9" fill="#d4b26a"' + o.replace('stroke-width="3"', 'stroke-width="2.6"') + "/>" + ln("M75 84v4", 2.6);
+      s += '<g transform="rotate(-30 86 30)"><rect x="76" y="25" width="22" height="8" rx="4" fill="#e9cfb3"' + o.replace('stroke-width="3"', 'stroke-width="2"') + '/><rect x="84" y="25" width="6" height="8" fill="#dcbc9c"/></g>';
+    } else if (who === "mochi") {
+      var eyes = {
+        happy: ln("M42 58q5-6 10 0") + ln("M68 58q5-6 10 0"),
+        cheer: ln("M41 59l5-6 5 6") + ln("M69 59l5-6 5 6"),
+        think: '<circle cx="48" cy="56" r="3.4" fill="' + TEAM_INK + '"/><circle cx="74" cy="56" r="3.4" fill="' + TEAM_INK + '"/>',
+        soft: ln("M42 56q5 5 10 0") + ln("M68 56q5 5 10 0")
+      }[mood];
+      var mouth = {
+        happy: ln("M54 70q3 3 6 0q3 3 6 0", 2.4),
+        cheer: '<path d="M53 69h14q0 9-7 9t-7-9z" fill="#8a5a50"' + o.replace('stroke-width="3"', 'stroke-width="2.4"') + "/>",
+        think: ln("M57 71h6", 2.4),
+        soft: ln("M55 70q5 3 10 0", 2.4)
+      }[mood];
+      s += '<rect x="10" y="94" width="100" height="34" rx="9" fill="#ddd3c0"' + o + '/><rect x="24" y="103" width="72" height="24" rx="9" fill="#9db3a4"' + o + "/>";
+      s += '<path d="M34 96q26-22 52 0z" fill="#d9a77c"' + o + "/>";
+      s += '<path d="M47 86h26v10H47z" fill="#7d8ea3"' + o.replace('stroke-width="3"', 'stroke-width="2.6"') + "/>";
+      s += '<path d="M29 46L35 15l20 18z" fill="#d9a77c"' + o + '/><path d="M35 24l3 12 9-4z" fill="#e7c3ad"/>';
+      s += '<path d="M91 46L85 15 65 33z" fill="#d9a77c"' + o + '/><path d="M85 24l-3 12-9-4z" fill="#e7c3ad"/>';
+      s += '<ellipse cx="60" cy="58" rx="35" ry="29" fill="#d9a77c"' + o + "/>";
+      s += '<path d="M60 31q-9 0-11 7M60 31q9 0 11 7" fill="none" stroke="#c48e66" stroke-width="3" stroke-linecap="round"/>';
+      s += '<ellipse cx="60" cy="69" rx="17" ry="12" fill="#f2e8d8"/>';
+      s += ln("M27 46q33-17 66 0") + '<circle cx="77" cy="39" r="7" fill="#dfe8e6"' + o + '/><circle cx="75" cy="37" r="2" fill="#fff"/>';
+      s += eyes + '<path d="M57 63h6l-3 3z" fill="#c98b8b"/>' + mouth;
+      s += '<ellipse cx="38" cy="66" rx="5" ry="3" fill="#e3a99f" opacity=".8"/><ellipse cx="82" cy="66" rx="5" ry="3" fill="#e3a99f" opacity=".8"/>';
+      s += ln("M30 68h-10", 2) + ln("M30 73l-9 3", 2) + ln("M90 68h10", 2) + ln("M90 73l9 3", 2);
+      s += '<ellipse cx="42" cy="95" rx="11" ry="7" fill="#f2e8d8"' + o + '/><ellipse cx="78" cy="95" rx="11" ry="7" fill="#f2e8d8"' + o + "/>";
+    } else { // hana
+      var eyesH = {
+        happy: '<ellipse cx="49" cy="60" rx="4" ry="5" fill="#3f3540"/><ellipse cx="71" cy="60" rx="4" ry="5" fill="#3f3540"/><circle cx="50.5" cy="58" r="1.5" fill="#fff"/><circle cx="72.5" cy="58" r="1.5" fill="#fff"/>',
+        cheer: ln("M44 61l5-5 5 5", 2.8) + ln("M66 61l5-5 5 5", 2.8),
+        think: '<ellipse cx="51" cy="59" rx="3.6" ry="4.6" fill="#3f3540"/><ellipse cx="73" cy="59" rx="3.6" ry="4.6" fill="#3f3540"/><circle cx="52.5" cy="57" r="1.3" fill="#fff"/><circle cx="74.5" cy="57" r="1.3" fill="#fff"/>',
+        soft: ln("M44 59q5 4 10 0", 2.8) + ln("M66 59q5 4 10 0", 2.8)
+      }[mood];
+      var brows = mood === "think" ? ln("M44 50q5-3 10-1", 2.2) + ln("M66 47q5-2 10 1", 2.2) : ln("M44 51q5-3 10-1", 2.2) + ln("M66 50q5-2 10 1", 2.2);
+      var mouthH = {
+        happy: ln("M55 72q5 4 10 0", 2.6),
+        cheer: '<path d="M54 70h12q0 8-6 8t-6-8z" fill="#9a5b55"' + o.replace('stroke-width="3"', 'stroke-width="2.4"') + "/>",
+        think: ln("M57 73q3-1 7 0", 2.6),
+        soft: ln("M56 72q4 2.5 8 0", 2.6)
+      }[mood];
+      s += '<path d="M14 122q2-30 46-32 44 2 46 32z" fill="#c9967a"' + o + '/><path d="M42 122V96M78 122V96" stroke="#b38167" stroke-width="3"/>';
+      s += '<rect x="53" y="80" width="14" height="14" fill="#e9cdb9"/>';
+      s += '<path d="M33 97q27 15 54 0" fill="none" stroke="' + TEAM_INK + '" stroke-width="9" stroke-linecap="round"/><path d="M33 97q27 15 54 0" fill="none" stroke="#9b95ad" stroke-width="4" stroke-linecap="round"/>';
+      s += '<rect x="22" y="86" width="13" height="18" rx="5" fill="#9b95ad"' + o + '/><rect x="85" y="86" width="13" height="18" rx="5" fill="#9b95ad"' + o + "/>";
+      s += '<path d="M26 60q-2-38 34-40 36 2 34 40l2 26q-8 4-14-4H38q-6 8-14 4z" fill="#574a55"' + o + "/>";
+      s += '<ellipse cx="60" cy="60" rx="28" ry="29" fill="#f0d9c8"' + o + "/>";
+      s += '<path d="M32 56q2-27 28-29 26 2 28 29-8-12-16-14-6 8-14 4-8 6-14-2-6 4-12 12z" fill="#574a55"/>';
+      s += '<path d="M31 42q29-19 58 0l-2 7q-27-16-54 0z" fill="#b97a72"' + o.replace('stroke-width="3"', 'stroke-width="2.4"') + '/><circle cx="48" cy="36" r="1.4" fill="#f2e8d8"/><circle cx="62" cy="33" r="1.4" fill="#f2e8d8"/><circle cx="76" cy="36" r="1.4" fill="#f2e8d8"/>';
+      s += brows + eyesH + mouthH;
+      s += '<ellipse cx="41" cy="69" rx="5.5" ry="3.2" fill="#e3b1a8"/><ellipse cx="79" cy="69" rx="5.5" ry="3.2" fill="#e3b1a8"/>';
+    }
+    var names = { neji: "Neji", mochi: "Mochi", hana: "Hana" };
+    return '<svg viewBox="0 0 120 120" class="tsvg" role="img" aria-label="' + names[who] + '">' + s + "</svg>";
+  }
+
+  var TEAM = {
+    hana: { name: "Hana", role: "Lerntipps", tips: [
+      "Lieber jeden Tag 10 Minuten als einmal pro Woche eine Stunde. Dein Gedächtnis mag kurze, regelmäßige Runden.",
+      "Sprich jedes Wort laut nach, nachdem du es gehört hast. Mund und Ohr lernen mit, und die Lesung bleibt besser hängen.",
+      "Schalte so früh wie möglich von Rōmaji auf Hiragana um. Rōmaji sind Stützräder – irgendwann bremsen sie dich.",
+      "Bei einem neuen Kanji erst die Bausteine ansehen und eine kleine Geschichte daraus bauen: 休 ist ein Mensch, der am Baum lehnt – ausruhen.",
+      "Übe auch „Deutsch → Japanisch“. Wiedererkennen ist leicht, selbst abrufen macht dich sicher.",
+      "Fehler sind dein bester Lernstoff: Lerne nach jedem Test genau die Wörter unter „Zum Wiederholen“.",
+      "Lerne Lesungen über Wörter statt über Listen. 生 als „sei“ merkst du dir mit 先生 viel leichter als allein.",
+      "Kanji mit demselben Baustein gehören oft zusammen. Tippe auf einen Baustein und schau unter „kommt auch vor in“.",
+      "Schreib schwierige Kanji einmal mit der Hand nach. „Strichfolge“ im Kanji-Fenster zeigt dir die Reihenfolge.",
+      "Mach erst eine Übung, dann den Aufstiegstest. Die Übung zeigt dir sofort, was noch wackelt.",
+      "Nach dem Lernen schlafen hilft wirklich: Nachts sortiert dein Gehirn, was du tagsüber geübt hast.",
+      "Hör dir ein Wort an, bevor du es liest. So prägt sich die richtige Aussprache ein und nicht deine Vermutung."] },
+    neji: { name: "Neji", role: "kennt jede Funktion", tips: [
+      "Klingt die Aussprache zu schnell? Stell oben das Tempo auf „Langsam“.",
+      "Kein Ton? Tippe auf „Ton testen“. Daneben steht, welche japanische Stimme dein Gerät gefunden hat.",
+      "Nimm deinen Stand mit: Mit „Fortschritt sichern“ ganz oben speicherst du ihn als Datei oder Code – für ein neues Handy oder eine andere Adresse.",
+      "Dreh eine Karte um und tippe auf ein Kanji darunter. Dann siehst du, aus welchen Bausteinen es besteht.",
+      "Im Kanji-Fenster gehst du mit einem zweiten Tipp auf denselben Baustein wieder eine Ebene zurück.",
+      "Die Wortliste findet Wörter auch über Rōmaji oder Deutsch, zum Beispiel „gakko“ oder „Schule“.",
+      "Du kannst eine Stufe schon? Mach direkt den Einstufungstest – dann gelten sie und alle darunter als bestanden.",
+      "Die Lernkartei merkt sich jedes Wort. Ab Fach 3 gilt es als sicher, „Nicht gewusst“ schickt es zurück an den Anfang.",
+      "„Karten mischen“ bringt die Karten in eine neue Reihenfolge. So lernst du die Wörter und nicht die Reihenfolge.",
+      "Mit „Furigana“ stehen kleine Lesehilfen über den Kanji. Wenn du sicherer wirst, schalte auf „nur Kanji“.",
+      "Speichere die Seite als Datei auf deinem Gerät, dann läuft die App auch ohne Internet. Nur manche Stimmen brauchen eine Verbindung.",
+      "„Strichfolge“ im Kanji-Fenster zeichnet das Zeichen Strich für Strich nach."] },
+    mochi: { name: "Mochi", role: "passt auf dich auf", tips: [
+      "Jede Karte zählt – auch die, die du heute noch nicht wusstest.",
+      "Eine Schraube nach der anderen: Auch die größte Reparatur besteht aus kleinen Schritten. Japanisch auch.",
+      "Müde? Mach eine kurze Pause und trink etwas. Danach geht es leichter.",
+      "Du hast schon mehr geschafft, als du denkst. Schau mal auf die Stufenleiter.",
+      "Heute nur fünf Wörter? Prima. Fünf sind mehr als keins.",
+      "Vergessen gehört dazu. Was du wiederholst, bleibt – versprochen, miau.",
+      "Nach 25 Minuten lohnt sich eine kleine Pause zum Strecken.",
+      "Stolz sein ist erlaubt! Jedes gelernte Zeichen ist ein kleines Stück Japan in deinem Kopf."] }
+  };
+  var TEAM_ORDER = ["hana", "neji", "mochi"];
+  function dayStr(offset) { var d = new Date(), x = new Date(d.getFullYear(), d.getMonth(), d.getDate() + (offset || 0)); return x.getFullYear() + "-" + ("0" + (x.getMonth() + 1)).slice(-2) + "-" + ("0" + x.getDate()).slice(-2); }
+  function touchDay() { // Lerntage-Serie: zählt Tage, an denen mindestens eine Antwort gegeben wurde
+    var d = S.progress.days || {}, today = dayStr(0);
+    if (d.last === today) return;
+    S.progress.days = { last: today, streak: d.last === dayStr(-1) ? (d.streak || 0) + 1 : 1 };
+  }
+  function greeting() {
+    var d = S.progress.days, n = d ? d.streak || 0 : 0;
+    if (d && d.last === dayStr(0)) return n > 1 ? "Schön, dass du wieder reinschaust! Heute ist schon dein " + n + ". Lerntag in Folge." : "Schön, dass du wieder reinschaust! Für heute hast du schon geübt – jede Extra-Runde ist ein Bonus.";
+    if (d && d.last === dayStr(-1)) return n > 1 ? n + " Tage in Folge! Mach heute Tag " + (n + 1) + " draus – eine kurze Runde reicht." : "Gestern hast du geübt – mach heute Tag 2 draus!";
+    if (d) return "Schön, dass du wieder da bist. Heute geht es einfach weiter, ganz ohne schlechtes Gewissen.";
+    return "Okaeri – willkommen im Laden! Wir sind Hana, Neji und Mochi und helfen dir beim Lernen. Heute reichen schon 10 Minuten.";
+  }
+  function teamSay(who, mood, text) { S.teamMsg = { who: who, mood: mood || "happy", text: text }; }
+  function teamNext() {
+    var cur = S.teamMsg ? TEAM_ORDER.indexOf(S.teamMsg.who) : -1, who = TEAM_ORDER[(cur + 1) % TEAM_ORDER.length], t = TEAM[who].tips;
+    S.teamTip[who] = ((S.teamTip[who] === undefined ? Math.floor(rng() * t.length) : S.teamTip[who]) + 1) % t.length;
+    teamSay(who, who === "mochi" ? "cheer" : "happy", t[S.teamTip[who]]);
+  }
+  var teamKey = null;
+  function renderTeam() {
+    var box = $("team"), m = S.teamMsg, key = S.team.hidden ? "sleep" : m.who + m.mood + m.text;
+    if (key === teamKey) return;
+    var isNew = teamKey !== null; teamKey = key;
+    box.dataset.who = m.who; box.dataset.mood = m.mood;
+    if (S.team.hidden) {
+      box.className = "team sleeping";
+      box.innerHTML = '<div class="tminis" aria-hidden="true">' + TEAM_ORDER.map(function (w) { return '<span class="tplate mini">' + teamSVG(w, "soft") + "</span>"; }).join("") + "</div>" +
+        '<button type="button" class="tlink" id="teamWake">Laden-Team aufwecken</button>';
+      return;
+    }
+    box.className = "team" + (isNew ? " new" : "");
+    box.innerHTML = '<div class="tplate">' + teamSVG(m.who, m.mood) + "</div>" +
+      '<div class="tbubble" aria-live="polite"><p class="tname" id="teamName"><b>' + TEAM[m.who].name + "</b> " + TEAM[m.who].role + "</p>" +
+      '<p class="ttext" id="teamText">' + esc(m.text) + "</p>" +
+      '<div class="tact"><button type="button" class="tlink" id="teamNext">Nächster Tipp</button><button type="button" class="tlink quiet" id="teamHide">Ausblenden</button></div></div>';
   }
 
   // ---------- UI ----------
@@ -596,9 +774,11 @@ footer { color: var(--ink-soft); font-size: .78rem; }
   if (levelIndex(S.level) < 0) S.level = "kana";
   if (!SCRIPTS.some(function (x) { return x.id === S.script; })) S.script = "furigana";
   S.wordDir = S.wordDir === "de" ? "de" : "jp"; S.round = null;
+  S.team = { hidden: !!(S.team && S.team.hidden) }; S.teamTip = {}; S.kanjiSeen = false;
   S.tab = "learn"; S.card = 0; S.flipped = false; S.order = null; S.quiz = null; S.confirmReset = false;
   var rng = makeRng(Date.now() & 0xffffffff);
   var $ = function (id) { return document.getElementById(id); };
+  teamSay("mochi", "happy", greeting());
 
   function renderScripts() {
     $("scripts").innerHTML = SCRIPTS.map(function (s) {
@@ -813,6 +993,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
   function openKanji(ch) {
     if (!KDATA.K[ch]) return;
     if (!S.kanji) { kOpener = document.activeElement; S.kanji = { ch: ch, sel: null, hist: [], play: 0 }; }
+    if (!S.kanjiSeen) { S.kanjiSeen = true; teamSay("hana", "think", "Tipp zu den Kanji: Tippe einen Baustein an. Unter „kommt auch vor in“ findest du alle Kanji mit demselben Teil – so lernst du sie in Familien."); renderTeam(); }
     else if (S.kanji.ch !== ch) S.kanji = { ch: ch, sel: null, hist: S.kanji.hist.concat([S.kanji.ch]), play: 0 };
     renderKanji(true);
   }
@@ -958,7 +1139,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
   }
   function render() {
     var a = document.activeElement, fid = a && a !== document.body && a.id && !$("kanjiSheet").contains(a) ? a.id : null;
-    renderScripts(); renderAudio(); renderLadder(); renderPanel(); renderConfirm();
+    renderScripts(); renderAudio(); renderLadder(); renderTeam(); renderPanel(); renderConfirm();
     if (fid) { var el = $(fid); if (el && el !== a && el.focus) el.focus({ preventScroll: true }); }
   }
 
@@ -998,6 +1179,8 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     if (t.id === "audioTest") { S.audioMsg = null; speak("こんにちは"); renderAudio(); return; }
     if (t.id === "audioMsgClose") { S.audioMsg = null; renderAudio(); return; }
     if (t.id === "storeMsgClose") { $("storeMsg").hidden = true; return; }
+    if (t.id === "teamNext") { teamNext(); renderTeam(); return; }
+    if (t.id === "teamHide" || t.id === "teamWake") { S.team.hidden = t.id === "teamHide"; save(); renderTeam(); if (!S.team.hidden) $("teamNext").focus(); else $("teamWake").focus(); return; }
     if (t.id === "backupBtn" || t.id === "backupClose") { S.backupOpen = t.id === "backupBtn" && !S.backupOpen; S.backupMsg = ""; renderBackup(); return; }
     if (t.id === "backupSave") { downloadBackup(); return; }
     if (t.id === "backupLoad") { $("backupFile").click(); return; }
@@ -1011,7 +1194,12 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     }
     var l = currentLevel();
     if (t.dataset.script) { S.script = t.dataset.script; if (S.quiz && !S.quiz.isTest) S.quiz = null; save(); render(); return; }
-    if (t.dataset.level) { S.wlQuery = ""; S.wlLimit = WL_PAGE; S.level = t.dataset.level; S.card = 0; S.flipped = false; S.order = null; S.quiz = null; S.tab = levelState(S.progress, levelIndex(S.level)) === "locked" ? "test" : "learn"; save(); render(); return; }
+    if (t.dataset.level) {
+      S.wlQuery = ""; S.wlLimit = WL_PAGE; S.level = t.dataset.level; S.card = 0; S.flipped = false; S.order = null; S.quiz = null;
+      var locked = levelState(S.progress, levelIndex(S.level)) === "locked"; S.tab = locked ? "test" : "learn";
+      if (locked) teamSay("neji", "think", "Diese Stufe ist noch gesperrt. Kannst du sie schon? Dann mach direkt den Einstufungstest – ab 80 % ist sie frei.");
+      save(); render(); return;
+    }
     if (t.dataset.kgroup) { S.kanaGroup = t.dataset.kgroup; S.flipped = false; render(); return; }
     if (t.dataset.dir) { S.wordDir = t.dataset.dir; save(); render(); return; }
     if (t.dataset.tab) {
@@ -1030,7 +1218,9 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       case "wordReveal": S.round.revealed = true; break;
       case "wordYes": case "wordNo":
         var res = answerWord(S.round, S.progress.words, t.id === "wordYes");
-        S.round = res.round; S.progress.words = res.boxes; save(); break;
+        S.round = res.round; S.progress.words = res.boxes; touchDay();
+        if (S.round.done) teamSay("hana", "happy", "Runde geschafft: " + S.round.firstTry + " von " + S.round.total + " beim ersten Versuch. Starte morgen noch eine Runde – nach einer Nacht Schlaf sitzen die Wörter viel besser.");
+        save(); break;
       case "nextQ": advance(); break;
       case "goNext": S.level = LEVELS[levelIndex(l.id) + 1].id; S.tab = "learn"; S.quiz = null; S.card = 0; S.order = null; S.flipped = false; S.wlQuery = ""; S.wlLimit = WL_PAGE; save(); break;
       case "resetBtn": S.confirmReset = true; break;
@@ -1041,6 +1231,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
           var q = S.quiz, k = +t.dataset.k, cur = q.qs[q.i];
           q.answered = k;
           if (cur.choices[k].correct) q.correct++; else q.wrong.push(cur.item);
+          touchDay(); save();
           if (q.isTest) { advance(); return; }
         } else return;
     }
@@ -1051,7 +1242,12 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     if (q.i + 1 < q.qs.length) { q.i++; q.answered = null; }
     else {
       q.done = true;
-      if (q.isTest) { S.progress = applyTestResult(S.progress, q.level, q.correct, q.qs.length); save(); }
+      var pct = Math.round(q.correct / q.qs.length * 100), nx = LEVELS[levelIndex(q.level) + 1];
+      if (q.isTest) {
+        S.progress = applyTestResult(S.progress, q.level, q.correct, q.qs.length); save();
+        if (passed(q.correct, q.qs.length)) teamSay("mochi", "cheer", "合格! " + pct + " % – " + (nx ? "Stufe " + nx.label + " ist frei. Darauf ein Mochi!" : "du hast die höchste Stufe geschafft. Ich bin stolz auf dich!"));
+        else teamSay("mochi", "soft", pct + " % – das wird! Lern die Wörter unter „Zum Wiederholen“ und versuch es dann nochmal. Ich glaub an dich.");
+      } else teamSay("hana", q.wrong.length ? "think" : "cheer", q.wrong.length ? q.correct + " von " + q.qs.length + " richtig. Die Wörter unter „Zum Wiederholen“ sind dein Lernstoff für morgen." : "Alles richtig! Vielleicht ist es Zeit für den Aufstiegstest.");
     }
     render();
   }

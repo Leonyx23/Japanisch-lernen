@@ -21,7 +21,7 @@ Bewusst **nicht** automatisiert getestet: Schriftart-Laden von Google Fonts, rei
 ## Pyramide
 
 - **54 Unit-Tests**: schnell, reine Funktionen (`toKata`, `displayText`, `buildQuiz`, `applyTestResult`, `answerWord` …)
-- **46 E2E-Tests**: echter Browser, klicken wie ein Nutzer
+- **58 E2E-Tests**: echter Browser, klicken wie ein Nutzer
 - **Manuell (vor jeder Veröffentlichung, ~5 Min.)**: siehe Checkliste unten
 
 ## Ausführen
@@ -70,6 +70,15 @@ Beide beenden sich mit Code 1, wenn etwas fehlschlägt. Auf GitHub laufen sie be
 | K8 | Kanji 鳥 | Daten / Ansicht | 灬 trägt den Hinweis „kein Feuer, sondern die Füße“, die grauen Striche heißen „Kopf, Auge und Körper des Vogels“ |
 | K9 | Stufe N1, Reiter Kanji | – | zweites Raster mit 314 weiteren Jōyō-Kanji; deren Fenster sagt „in keinem Wort der Liste“ statt einer Stufe |
 | R1 | Spielstand `{progress:{unlocked:99}}` (ohne passed/best) | App laden, Test starten | kein Absturz, alle Stufen offen |
+| T1 | Laden-Team | dreimal „Nächster Tipp“ | Hana, Neji und Mochi je einmal, drei verschiedene Tipps, passendes Bild |
+| T2 | gestern geübt, 4 Tage in Folge | App öffnen, ein Wort beantworten | Mochi nennt „4 Tage in Folge“; danach Serie 5 mit heutigem Datum |
+| T3 | letzter Lerntag vor 3 Tagen | App öffnen, eine Frage beantworten | kein „in Folge“, Serie startet bei 1 |
+| T4 | Aufstiegstest | alles richtig / alles falsch | Mochi jubelt mit „100 %“ / tröstet und verweist auf „Zum Wiederholen“ |
+| T5 | Laden-Team ausgeblendet | Seite neu laden | bleibt schlafend; „Laden-Team aufwecken“ holt es zurück |
+| S1 | Speichern vom Browser blockiert | Stufe wählen | ein Hinweis erscheint, nach „OK“ nicht erneut |
+| S2 | Stand als Datei gesichert | in frischem Browser laden | Stufen, Bestwerte und Lernkartei identisch, auch nach Neuladen |
+| S3 | kaputter Sicherungscode | „Code übernehmen“ | Meldung „lässt sich nicht lesen“, Fortschritt unverändert |
+| S4 | App öffnen | alle Netzwerk-Anfragen mitschneiden | keine Anfrage an fremde Server (keine Google-Schriften) |
 | E5 | Handy 390 px | alle Stufen × alle Reiter (inkl. Wörter, Kanji) und die Kanji-Ansicht | kein horizontales Scrollen, Reiterleiste vollständig sichtbar |
 
 ## Manuelle Checkliste
