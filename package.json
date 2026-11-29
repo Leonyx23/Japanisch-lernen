@@ -1,0 +1,12 @@
+{
+  "name": "japanisch-lernen",
+  "private": true,
+  "description": "Japanisch lernen in Stufen – Kana bis JLPT N1, als eine einzige HTML-Datei",
+  "scripts": {
+    "test": "node tests/run-tests.js",
+    "test:zufall": "node tests/monkey.js"
+  },
+  "devDependencies": {
+    "playwright": "1.63.0"
+  }
+}

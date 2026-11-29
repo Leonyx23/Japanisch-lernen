@@ -1,0 +1,688 @@
+// Automatisierte Tests für Nihongo Stufen.
+// Aufruf:  node tests/run-tests.js            (benötigt: npm i playwright && npx playwright install chromium)
+const { chromium } = require("playwright");
+const fs = require("fs");
+const path = require("path");
+
+const URL = "file://" + path.join(__dirname, "..", "index.html");
+
+let pass = 0, fail = 0;
+const results = [];
+async function test(name, fn) {
+  try { await fn(); pass++; results.push("  ✓ " + name); }
+  catch (e) { fail++; results.push("  ✗ " + name + "\n      " + (e && e.message || e)); }
+}
+function assert(c, msg) { if (!c) throw new Error(msg || "Assertion fehlgeschlagen"); }
+function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new Error((msg || "") + " erwartet " + JSON.stringify(b) + ", erhalten " + JSON.stringify(a)); }
+
+(async () => {
+  const browser = await chromium.launch();
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  page.on("console", m => { if (m.type() === "error" && !/fonts\.g/.test(m.text()) && !/ERR_/.test(m.text())) errors.push(m.text()); });
+  await page.goto(URL);
+  const ev = (fn, arg) => page.evaluate(fn, arg);
+
+  results.push("Unit: Schriftumwandlung");
+  await test("Hiragana → Katakana → Hiragana ist verlustfrei für alle Kana", async () => {
+    const bad = await ev(() => { const N = window.NihongoStufen; return N.LEVELS[0].items.filter(k => N.toHira(N.toKata(k.kana)) !== k.kana).map(k => k.kana); });
+    eq(bad, []);
+  });
+  await test("Konkrete Umwandlungen (きょう→キョウ, ー bleibt, Latein bleibt)", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; return [N.toKata("きょう"), N.toHira("テレビー"), N.toKata("abc")]; });
+    eq(r, ["キョウ", "てれびー", "abc"]);
+  });
+  await test("displayText liefert jede Schreibweise korrekt (今日)", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; const w = N.LEVELS[1].items.find(x => x.kanji === "今日"); return ["furigana", "kanji", "hiragana", "katakana", "romaji"].map(s => N.displayText(w, s)); });
+    eq(r, ["今日", "今日", "きょう", "キョウ", "kyō"]);
+  });
+
+  results.push("Unit: Datenintegrität");
+  await test("Jede Vokabel hat Schreibung, Kana-Lesung, Rōmaji und Deutsch (alle ~7.700)", async () => {
+    const bad = await ev(() => window.NihongoStufen.LEVELS.slice(1).flatMap(l => l.items).filter(w => !w.kanji || !/^[\u3041-\u3096\u30A1-\u30FAー]+$/.test(w.kana) || !/^[a-zāīūēō']+$/.test(w.romaji) || !w.de || /^\s|\s$/.test(w.de)).map(w => w.id + ":" + w.kanji));
+    eq(bad.slice(0, 10), []);
+  });
+  await test("Keine doppelten IDs (stufenübergreifend) und kein Wort doppelt in einer Stufe", async () => {
+    const r = await ev(() => {
+      const L = window.NihongoStufen.LEVELS, ids = L.flatMap(l => l.items.map(x => x.id).concat(l.words.map(x => x.id)));
+      const dupIds = ids.length - new Set(ids).size - L[0].words.length * 0 - L.slice(1).reduce((a, l) => a + l.items.length, 0);
+      const dupWords = L.slice(1).filter(l => new Set(l.items.map(x => x.kanji + "|" + x.kana)).size !== l.items.length).map(l => l.id);
+      return [new Set(L.flatMap(l => l.items.map(x => x.id))).size === L.reduce((a, l) => a + l.items.length, 0), dupWords];
+    });
+    eq(r, [true, []]);
+  });
+  await test("Kein Wort steht in zwei Stufen (jedes nur in der leichtesten)", async () => {
+    const r = await ev(() => { const seen = {}, out = []; window.NihongoStufen.LEVELS.slice(1).forEach(l => l.items.forEach(x => { const k = x.kanji + "|" + x.kana; if (seen[k]) out.push(k); seen[k] = 1; })); return out.slice(0, 5); });
+    eq(r, []);
+  });
+  await test("Rōmaji-Stichproben (lange Vokale, っ, ん vor Vokal, Fremdwörter)", async () => {
+    const r = await ev(() => { const all = window.NihongoStufen.LEVELS.slice(1).flatMap(l => l.items), f = k => (all.find(x => x.kanji === k) || {}).romaji;
+      return ["学校", "思う", "喫茶店", "原因", "コーヒー", "ちょっと", "お姉さん", "雰囲気", "ファックス"].map(f); });
+    eq(r, ["gakkō", "omou", "kissaten", "gen'in", "kōhī", "chotto", "onēsan", "fun'iki", "fakkusu"]);
+  });
+  await test("Jede Stufe hat genug Einträge für einen vollen Test (≥ 12)", async () => {
+    const r = await ev(() => window.NihongoStufen.LEVELS.filter(l => l.items.length < window.NihongoStufen.TEST_LEN).map(l => l.id));
+    eq(r, []);
+  });
+  await test("Kana-Stufe: 46 Grundzeichen, 25 mit ゛/゜, 33 Kombinationen", async () => {
+    eq(await ev(() => { const it = window.NihongoStufen.LEVELS[0].items; return ["basis", "dakuten", "yoon"].map(g => it.filter(x => x.group === g).length); }), [46, 25, 33]);
+  });
+  await test("Nur じ/ぢ und ず/づ teilen sich eine Rōmaji-Lesung", async () => {
+    const r = await ev(() => { const it = window.NihongoStufen.LEVELS[0].items, m = {}; it.forEach(x => (m[x.romaji] = m[x.romaji] || []).push(x.kana)); return Object.entries(m).filter(e => e[1].length > 1).map(e => e[0] + ":" + e[1].join("")); });
+    eq(r, ["ji:じぢ", "zu:ずづ"]);
+  });
+  await test("Wortlisten-Größe pro Stufe", async () => {
+    eq(await ev(() => window.NihongoStufen.LEVELS.map(l => l.words.length)), [30, 675, 633, 2135, 1636, 2651]);
+  });
+
+  results.push("Unit: Fragen-Generator");
+  await test("200 Seeds × alle Stufen × alle Schriften: 4 eindeutige Antworten, genau 1 richtig", async () => {
+    const bad = await ev(() => {
+      const N = window.NihongoStufen, out = [];
+      for (let seed = 1; seed <= 200; seed++) for (const l of N.LEVELS) for (const s of ["furigana", "kanji", "hiragana", "katakana", "romaji"]) for (const t of [true, false]) {
+        const qs = N.buildQuiz(l.id, t ? 12 : 10, s, N.makeRng(seed), t);
+        if (qs.length !== (t ? 12 : 10)) out.push("len " + l.id);
+        if (new Set(qs.map(q => q.item.id)).size !== qs.length) out.push("dup item " + l.id);
+        for (const q of qs) {
+          if (q.choices.length !== 4) out.push("choices " + l.id + s);
+          if (q.choices.filter(c => c.correct).length !== 1) out.push("correct " + l.id);
+          if (new Set(q.choices.map(c => c.text)).size !== 4) out.push("unique " + l.id + s + q.type);
+        }
+      }
+      return [...new Set(out)];
+    });
+    eq(bad, []);
+  });
+  await test("Gleich klingende Zeichen (じ/ぢ, ず/づ) stehen nie als richtige + falsche Antwort nebeneinander", async () => {
+    const bad = await ev(() => {
+      const N = window.NihongoStufen, out = [];
+      for (let seed = 1; seed <= 400; seed++) for (const s of ["hiragana", "katakana", "romaji"]) for (const q of N.buildQuiz("kana", 104, s, N.makeRng(seed), seed % 2 === 0)) {
+        // Ist die richtige Antwort じ/ぢ/ず/づ (oder deren Lesung), darf der gleich klingende Zwilling nicht daneben stehen
+        const twin = { "じ": "ぢ", "ぢ": "じ", "ず": "づ", "づ": "ず" }, texts = q.choices.map(c => N.toHira(c.text)), right = N.toHira(q.choices.find(c => c.correct).text);
+        if (twin[right] && texts.includes(twin[right])) out.push(q.prompt + " → " + texts.join("|"));
+        if (new Set(q.choices.map(c => c.text)).size !== q.choices.length) out.push("doppelt " + q.prompt);
+      }
+      return out.slice(0, 5);
+    });
+    eq(bad, []);
+  });
+  await test("Bei „Wie schreibt man das?“ steht kein Wort mit gleicher Kernbedeutung als falsche Antwort", async () => {
+    const bad = await ev(() => {
+      const N = window.NihongoStufen, out = [], g = d => d.split(/[,;(]/)[0].trim().toLowerCase();
+      for (const l of N.LEVELS.slice(1)) for (let seed = 1; seed <= 60; seed++) for (const q of N.buildQuiz(l.id, 12, "kanji", N.makeRng(seed), true)) {
+        if (q.type !== "reverse") continue;
+        const right = g(q.item.de);
+        for (const c of q.choices) if (!c.correct) { const w = l.items.find(x => x.kanji === c.text); if (w && g(w.de) === right) out.push(q.prompt + " → " + c.text); }
+      }
+      return out.slice(0, 5);
+    });
+    eq(bad, []);
+  });
+  await test("Reine Kana-Wörter bekommen keine (triviale) Lesungsfrage", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; let n = 0; for (let seed = 1; seed <= 100; seed++) for (const q of N.buildQuiz("n5", 12, "kanji", N.makeRng(seed), true)) if (q.type === "reading" && q.item.kanji === q.item.kana) n++; return n; });
+    eq(r, 0);
+  });
+  await test("Tempo: N1-Test (2.651 Wörter) wird in unter 20 ms erzeugt", async () => {
+    const ms = await ev(() => { const N = window.NihongoStufen, t = performance.now(); for (let i = 0; i < 20; i++) N.buildQuiz("n1", 12, "furigana", N.makeRng(i), true); return (performance.now() - t) / 20; });
+    assert(ms < 20, ms.toFixed(1) + " ms");
+  });
+  await test("Kana-Aufstiegstest fragt Hiragana UND Katakana ab", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; const qs = N.buildQuiz("kana", 12, "hiragana", N.makeRng(7), true); const all = qs.map(q => q.prompt + q.choices.map(c => c.text).join("")).join(""); return [/[ぁ-ゖ]/.test(all), /[ァ-ヶ]/.test(all)]; });
+    eq(r, [true, true]);
+  });
+  await test("Wortstufen-Test mischt Bedeutung, Schreibweise und Lesung", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; return [...new Set(N.buildQuiz("n4", 12, "romaji", N.makeRng(3), true).map(q => q.type))].sort(); });
+    eq(r, ["meaning", "reading", "reverse"]);
+  });
+  await test("Gleicher Seed → gleiche Fragen (reproduzierbar)", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; const a = N.buildQuiz("n3", 12, "kanji", N.makeRng(42), true), b = N.buildQuiz("n3", 12, "kanji", N.makeRng(42), true); return JSON.stringify(a) === JSON.stringify(b); });
+    assert(r);
+  });
+
+  results.push("Unit: Kanji-Bausteine");
+  await test("酒 = 氵 (Wasser, links) + 酉 (Krug, rechts) mit Erklärung", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; const k = N.KDATA.K["酒"]; return [k[5].filter(c => c[0]).map(c => [c[0], c[1]]), N.KDATA.C["氵"], /Wasser|Flüssig/.test(N.kanjiExplain("酒"))]; });
+    eq(r[0], [["氵", "left"], ["酉", "right"]]); assert(/Wasser/.test(r[1]), r[1]); assert(r[2], "Erklärung erwähnt Wasser");
+  });
+  await test("Jedes Kanji in allen ~7.700 Wörtern hat einen Eintrag mit Bedeutung, Strichen und Erklärung", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; const miss = [], bad = [];
+      N.LEVELS.slice(1).forEach(l => l.words.forEach(w => [...w.kanji].forEach(c => { if (/[\u4e00-\u9fff々]/.test(c) && c !== "々" && !N.KDATA.K[c]) miss.push(c); })));
+      Object.keys(N.KDATA.K).forEach(c => { const k = N.KDATA.K[c]; if (!k[0] || !k[4].length || !N.kanjiExplain(c)) bad.push(c); });
+      return [[...new Set(miss)], bad, Object.keys(N.KDATA.K).length]; });
+    eq(r[0], [], "fehlende Kanji"); eq(r[1], [], "unvollständig"); assert(r[2] > 1900, r[2]);
+  });
+  await test("Strich-Indizes: Bausteine + Einzelstriche decken alle Striche ab, Einzelstriche gehören zu keinem Baustein, Unterbausteine liegen in ihrem Baustein", async () => {
+    eq(await ev(() => { const K = window.NihongoStufen.KDATA.K, bad = [];
+      const sub = (n, c) => n[5].forEach(x => { const seen = {}; x[4].forEach(i => { if (n[4].indexOf(i) < 0 || seen[i]) bad.push(c); seen[i] = 1; }); sub(x, c); });
+      Object.keys(K).forEach(c => { const parts = new Set(K[c][5].flatMap(n => n[4])), all = new Set([...parts, ...K[c][6]]);
+        if (all.size !== K[c][4].length || [...all].some(i => i < 0 || i >= K[c][4].length) || K[c][6].some(i => parts.has(i))) bad.push(c);
+        K[c][5].forEach(n => { const seen = {}; n[4].forEach(i => { if (seen[i]) bad.push(c); seen[i] = 1; }); sub(n, c); }); });
+      return [...new Set(bad)]; }), []);
+  });
+  await test("Gemeinsame Striche: in 果 gehört der Mittelstrich zu 田 und zu 木; 里 = 田 + 土", async () => {
+    const r = await ev(() => { const K = window.NihongoStufen.KDATA.K; const f = K["果"][5], l = K["里"][5];
+      return [f.map(n => n[0]), f[0][4].filter(i => f[1][4].includes(i)).length, l.map(n => [n[0], n[4].length])]; });
+    eq(r, [["田", "木"], 1, [["田", 5], ["土", 3]]]);
+  });
+  await test("Keine Bruchstücke mehr: 巨 ≠ 匚+匚+匚, 曲 = 日 + 廾, Unterbausteine haben mindestens so viele Striche wie ihr Zeichen allein", async () => {
+    const r = await ev(() => { const K = window.NihongoStufen.KDATA.K, bad = new Set();
+      const walk = (ns, d, ch) => ns.forEach(n => { if (d > 0 && n[0] && K[n[0]] && n[4].length < K[n[0]][4].length) bad.add(ch + ":" + n[0]); walk(n[5], d + 1, ch); });
+      Object.keys(K).forEach(c => walk(K[c][5], 0, c));
+      return [K["巨"][5][0][5].length, K["曲"][5].map(n => n[0]), [...bad]]; });
+    eq(r, [0, ["日", "廾"], []]);
+  });
+  await test("Von Hand ergänzte Bausteine: 金 = 今 (Laut) + 土 + Goldkörner, 左 = 𠂇 + 工, 石 = 厂 + 口, 北 = 匕 + 匕, 師 = 𠂤 + 帀", async () => {
+    const r = await ev(() => { const K = window.NihongoStufen.KDATA.K, top = c => K[c][5].map(n => n[0]).join("");
+      return [top("金"), K["金"][5][0][2], K["金"][9], top("左"), top("石"), top("北"), top("師"), K["赤"][6]]; });
+    eq(r.slice(0, 2), ["今土", 1]); assert(/Gold/.test(r[2]), r[2]); eq(r.slice(3), ["𠂇工", "厂口", "匕匕", "𠂤帀", []]);
+  });
+  await test("Jedes Zeichen, das eine Erklärung in Klammern nennt, ist auch als Baustein antippbar", async () => {
+    eq(await ev(() => { const K = window.NihongoStufen.KDATA.K, bad = [];
+      const chars = ns => ns.flatMap(n => [n[0], n[3]].concat(chars(n[5])));
+      Object.keys(K).forEach(c => { if (K[c][8]) return; const have = new Set(chars(K[c][5]));
+        (K[c][1].match(/\((\S)\)/g) || []).map(m => m[1]).filter(m => /[\u2e80-\u9fff\u{20000}-\u{3ffff}]/u.test(m) && m !== c && !have.has(m)).forEach(m => bad.push(c + m)); });
+      return bad; }), []);
+  });
+  await test("Alle 2.136 Jōyō-Kanji sind dabei: 314 zusätzliche ohne Wort, mit Bedeutung, Zerlegung und Erklärung", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen, K = N.KDATA.K; const x = Object.keys(K).filter(c => K[c][3] === 5);
+      return [x.length, x.every(c => K[c][0] && K[c][1] && K[c][4].length), ["阪", "韓", "亀", "鶴", "麺", "璧"].every(c => K[c] && K[c][3] === 5), K["熊"][5].find(n => n[0] === "灬")[6]]; });
+    eq(r.slice(0, 3), [314, true, true]); assert(/kein Feuer/.test(r[3]), r[3]);
+  });
+  await test("Hinweise an Bausteinen: 灬 in 鳥/馬 ist kein Feuer; graue Striche in 鳥 sind beschriftet", async () => {
+    const r = await ev(() => { const K = window.NihongoStufen.KDATA.K; return [K["鳥"][5].find(n => n[0] === "灬")[6], K["馬"][5].find(n => n[0] === "灬")[6], K["鳥"][9]]; });
+    assert(/Füße/.test(r[0]) && /Beine/.test(r[1]) && /Kopf/.test(r[2]), JSON.stringify(r));
+  });
+  await test("Kun-Lesungen ohne KANJIDIC-Bindestrich (あら- → あら～); Zusammenfassung ohne doppeltes Kana-Wort", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; return [N.kunShow("あら-"), N.kunShow("-がた"), N.kunShow("あたら.しい"), N.itemSummary({ kanji: "ああ", kana: "ああ", romaji: "aa", de: "Ah!" })]; });
+    eq(r, ["あら～", "～がた", "あたら(しい)", "ああ · aa · Ah!"]);
+  });
+  await test("Strichpfade sind gültig: jeder SVG-Befehl hat die richtige Anzahl Zahlen, alle Punkte im Zeichenfeld", async () => {
+    eq(await ev(() => { const K = window.NihongoStufen.KDATA.K, AR = { m: 2, l: 2, c: 6, s: 4, q: 4, t: 2, h: 1, v: 1 }, bad = new Set();
+      Object.keys(K).forEach(ch => K[ch][4].forEach(d => {
+        const cmds = d.match(/[a-zA-Z][^a-zA-Z]*/g) || []; let x = 0, y = 0;
+        cmds.forEach(c => { const n = (c.slice(1).match(/-?\d*\.?\d+/g) || []).map(Number), ar = AR[c[0].toLowerCase()];
+          if (!ar || n.length === 0 || n.length % ar) bad.add(ch);
+          if (c[0] === "M") { x = n[0]; y = n[1]; } else if (c[0] === "C") { x = n[n.length - 2]; y = n[n.length - 1]; }
+          if (x < -5 || x > 114 || y < -5 || y > 114) bad.add(ch); });
+      })); return [...bad]; }), []);
+  });
+  await test("Automatische Erklärungen sind konkret: Bedeutung, Lautteil und Lesungsvergleich (洗 wie 先 = セン)", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen, K = N.KDATA.K; const ks = Object.keys(K).filter(c => K[c][8]);
+      return [ks.length, ks.every(c => /Aussprache|setzt sich zusammen/.test(K[c][1]) && K[c][1].indexOf(c) === 0), N.kanjiExplain("洗"), N.kanjiExplain("塩")]; });
+    assert(r[0] > 500, r[0]); eq(r[1], true); assert(/先.*セン/.test(r[2]), r[2]); assert(/verschoben/.test(r[3]), r[3]);
+  });
+  await test("Verschachtelte Bausteine: 語 → 吾 → 五 + 口; 高 ohne graue Striche (亠, 口, 冋)", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen, K = N.KDATA.K; const g = K["語"];
+      return [N.kNode(g, "1")[0], N.kNode(g, "1").at(5).map(n => n[0]), N.kNode(g, "1.0")[4].length, K["高"][5].map(n => n[0]), K["高"][6]]; });
+    eq(r, ["吾", ["五", "口"], 4, ["亠", "口", "冋"], []]);
+  });
+  await test("Jeder Baustein (auch verschachtelt) hat einen deutschen Namen; 器 erklärt das 大", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen, K = N.KDATA.K, C = N.KDATA.C, miss = new Set();
+      const walk = ns => ns.forEach(n => { if (n[0] && !C[n[0]]) miss.add(n[0]); walk(n[5]); });
+      Object.keys(K).forEach(c => walk(K[c][5])); return [[...miss], /大/.test(K["器"][1])]; });
+    eq(r, [[], true]);
+  });
+  await test("Lesungen: 酒 On しゅ, Kun さけ; höchstens 3 je Art", async () => {
+    const r = await ev(() => { const K = window.NihongoStufen.KDATA.K; return [K["酒"][2], K["酒"][7].split("/")[0], Object.keys(K).every(c => K[c][2].split("/").length <= 3 && K[c][7].split("/").length <= 3)]; });
+    eq(r, ["しゅ", "さけ", true]);
+  });
+  await test("Baustein-Suche: 氵 kommt in 酒, 海, 洗 vor; kanjiIn findet nur Kanji", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; const w = N.kanjiWithComp("氵"); return [["酒", "海", "洗"].every(c => w.includes(c)), N.kanjiIn("お酒を飲む")]; });
+    eq(r, [true, ["酒", "飲"]]);
+  });
+
+  results.push("Unit: Bestehen & Freischalten");
+  await test("Bestehensgrenze 80 %: 9/12 nicht bestanden, 10/12 bestanden, 0/0 nicht bestanden", async () => {
+    eq(await ev(() => { const N = window.NihongoStufen; return [N.passed(9, 12), N.passed(10, 12), N.passed(12, 12), N.passed(0, 0)]; }), [false, true, true, false]);
+  });
+  await test("Bestandener Kana-Test schaltet N5 frei, sonst nichts", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; const p = N.applyTestResult(N.freshProgress(), "kana", 11, 12); return [p.unlocked, p.passed, N.levelState(p, 2)]; });
+    eq(r, [1, { kana: true }, "locked"]);
+  });
+  await test("Nicht bestandener Test ändert nur das Bestergebnis", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; const p = N.applyTestResult(N.freshProgress(), "kana", 5, 12); return [p.unlocked, p.passed, p.best]; });
+    eq(r, [0, {}, { kana: 42 }]);
+  });
+  await test("Einstufungstest N3 bestanden → Kana bis N3 bestanden, N2 offen", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; const p = N.applyTestResult(N.freshProgress(), "n3", 12, 12); return [Object.keys(p.passed).sort(), p.unlocked]; });
+    eq(r, [["kana", "n3", "n4", "n5"], 4]);
+  });
+  await test("Schlechteres Ergebnis überschreibt Bestwert nicht; Fortschritt wird nicht zurückgestuft", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; let p = N.applyTestResult(N.freshProgress(), "n5", 12, 12); p = N.applyTestResult(p, "n5", 3, 12); return [p.best.n5, p.unlocked, !!p.passed.n5]; });
+    eq(r, [100, 2, true]);
+  });
+  await test("N1 bestanden läuft nicht über die letzte Stufe hinaus", async () => {
+    eq(await ev(() => { const N = window.NihongoStufen; return N.applyTestResult(N.freshProgress(), "n1", 12, 12).unlocked; }), 5);
+  });
+  await test("applyTestResult verändert das Eingabeobjekt nicht", async () => {
+    eq(await ev(() => { const N = window.NihongoStufen; const p = N.freshProgress(); N.applyTestResult(p, "n2", 12, 12); return p; }), { unlocked: 0, passed: {}, best: {}, words: {} });
+  });
+
+
+  results.push("Unit: Wörter lernen (Lernkartei)");
+  await test("Kana-Stufe hat eigene Wörter, nur in Kana geschrieben, ohne Doppelte", async () => {
+    const r = await ev(() => { const ws = window.NihongoStufen.LEVELS[0].words; return [ws.length >= 8, ws.every(w => w.kanji === w.kana && /^[\u3041-\u3096\u30A1-\u30F6ー]+$/.test(w.kana) && /^[a-zāīūēō]+$/.test(w.romaji) && w.de), new Set(ws.map(w => w.de)).size === ws.length]; });
+    eq(r, [true, true, true]);
+  });
+  await test("Jede Stufe hat Wörter für eine volle Runde", async () => {
+    eq(await ev(() => window.NihongoStufen.LEVELS.filter(l => l.words.length < window.NihongoStufen.WORDS_PER_ROUND).map(l => l.id)), []);
+  });
+  await test("Runde nimmt zuerst die am wenigsten gekonnten Wörter", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen, ws = N.LEVELS[1].words, b = {}; ws.forEach(w => b[w.id] = 4); const weak = [ws[2].id, ws[5].id, ws[9].id]; weak.forEach(id => b[id] = 0);
+      const q = N.startWordRound("n5", b, 8, N.makeRng(1)).queue; return [q.length, weak.every(id => q.slice(0, 3).includes(id))]; });
+    eq(r, [8, true]);
+  });
+  await test("Neuer Lerner: Runde besteht aus neuen Wörtern", async () => {
+    eq(await ev(() => { const N = window.NihongoStufen; const q = N.startWordRound("n3", {}, 8, N.makeRng(9)).queue; return [q.length, new Set(q).size]; }), [8, 8]);
+  });
+  await test("Nicht gewusste Wörter kommen in der nächsten Runde zuerst – plus mindestens 2 neue", async () => {
+    const r = await ev(() => {
+      const N = window.NihongoStufen; let rd = N.startWordRound("n1", {}, 8, N.makeRng(1)), b = {};
+      const first = rd.queue.slice();
+      // alle 8 einmal nicht gewusst, dann gewusst → Fach 1 (noch nicht sicher)
+      for (let i = 0; i < 8; i++) { const x = N.answerWord(rd, b, false); rd = x.round; b = x.boxes; }
+      while (!rd.done) { const x = N.answerWord(rd, b, true); rd = x.round; b = x.boxes; }
+      const next = N.startWordRound("n1", b, 8, N.makeRng(2)).queue;
+      return [next.slice(0, 6).every(id => first.includes(id)), next.slice(6).every(id => !first.includes(id))];
+    });
+    eq(r, [true, true]);
+  });
+  await test("Sichere Wörter (Fach ≥ 3) kommen erst, wenn nichts Neues mehr übrig ist", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen, ws = N.LEVELS[0].words, b = {}; ws.slice(0, 20).forEach(w => b[w.id] = 4);
+      const q = N.startWordRound("kana", b, 8, N.makeRng(3)).queue; return q.filter(id => b[id] === 4).length; });
+    eq(r, 0);
+  });
+  await test("Gewusst: ein Fach höher (max. 4), zählt als erster Versuch", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; let rd = N.startWordRound("n5", {}, 8, N.makeRng(2)); const id = rd.queue[0];
+      let x = N.answerWord(rd, { [id]: 4 }, true); return [x.boxes[id], x.round.firstTry, x.round.queue.length]; });
+    eq(r, [4, 1, 7]);
+  });
+  await test("Nicht gewusst: zurück in Fach 0 und 2 Karten später nochmal", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; const rd = N.startWordRound("n5", {}, 8, N.makeRng(3)); const id = rd.queue[0];
+      const x = N.answerWord(rd, { [id]: 3 }, false); return [x.boxes[id], x.round.queue.indexOf(id), x.round.queue.length, x.round.missed[id]]; });
+    eq(r, [0, 2, 8, true]);
+  });
+  await test("Runde endet erst, wenn jedes Wort einmal gewusst wurde; Wiederholungen zählen nicht als erster Versuch", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; let rd = N.startWordRound("n4", {}, 8, N.makeRng(4)), b = {}, steps = 0;
+      let x = N.answerWord(rd, b, false); rd = x.round; b = x.boxes;
+      while (!rd.done && steps < 50) { x = N.answerWord(rd, b, true); rd = x.round; b = x.boxes; steps++; }
+      return [rd.done, steps, rd.firstTry]; });
+    eq(r, [true, 8, 7]);
+  });
+  await test("Letzte Karte nicht gewusst → kommt sofort wieder, Runde endet nicht", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; const rd = { level: "n5", queue: ["n5-0"], total: 1, firstTry: 0, missed: {}, revealed: true, done: false };
+      const x = N.answerWord(rd, {}, false); return [x.round.queue, x.round.done]; });
+    eq(r, [["n5-0"], false]);
+  });
+  await test("answerWord verändert Runde und Fächer nicht direkt (keine Seiteneffekte)", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; const rd = N.startWordRound("n5", {}, 8, N.makeRng(5)); const before = JSON.stringify(rd), b = {}; N.answerWord(rd, b, false); return [JSON.stringify(rd) === before, Object.keys(b).length]; });
+    eq(r, [true, 0]);
+  });
+  await test("„Sicher“ zählt Wörter ab Fach 3", async () => {
+    eq(await ev(() => { const N = window.NihongoStufen, w = N.LEVELS[1].words, b = {}; b[w[0].id] = 3; b[w[1].id] = 4; b[w[2].id] = 2; b["kw-0"] = 4; return N.knownCount("n5", b); }), 2);
+  });
+
+  // ---------- E2E ----------
+  results.push("E2E: Oberfläche");
+  await ev(() => localStorage.clear()); await page.reload();
+  const stateOf = id => page.getAttribute("#step-" + id, "data-state");
+  async function answerTest(correct) {
+    for (let i = 0; i < 12; i++) {
+      const k = await ev(c => { const q = window.NihongoStufen._state().quiz; return q.qs[q.i].choices.findIndex(x => x.correct === c); }, correct);
+      await page.click("#choice-" + k);
+    }
+  }
+
+  await test("Startzustand: Kana offen, N5–N1 gesperrt", async () => {
+    eq([await stateOf("kana"), await stateOf("n5"), await stateOf("n1")], ["open", "locked", "locked"]);
+  });
+  await test("Wörter lernen: Runde komplett gewusst → 8/8, Fächer gespeichert", async () => {
+    await page.click("#step-kana"); await page.click("#tab-words");
+    assert((await page.textContent("#wordsKnown")).startsWith("0 von"), "Startwert");
+    await page.click("#startWords");
+    for (let i = 0; i < 8; i++) { await page.click("#wordReveal"); await page.click("#wordYes"); }
+    assert((await page.textContent("#wordResult")).includes("8 / 8"));
+    const b = await ev(() => Object.values(window.NihongoStufen._state().progress.words));
+    eq([b.length, b.every(x => x === 1)], [8, true]);
+  });
+  await test("Wörter lernen: „Nicht gewusst“ bringt das Wort in derselben Runde zurück", async () => {
+    await page.click("#startWords");
+    const first = await page.textContent("#wordFace");
+    await page.click("#wordReveal"); await page.click("#wordNo");
+    await page.click("#wordReveal"); await page.click("#wordYes");
+    await page.click("#wordReveal"); await page.click("#wordYes");
+    eq(await page.textContent("#wordFace"), first);
+    assert((await page.textContent("#wordCard")).includes("Kommt nochmal"));
+    await page.click("#wordReveal"); assert((await page.textContent("#wordCard")).includes("Deutsch"), "Rückseite zeigt alle Formen");
+    await page.click("#wordYes");
+  });
+  await test("Wörter lernen: Richtung Deutsch → Japanisch zeigt die deutsche Bedeutung", async () => {
+    await page.click("#tab-learn"); await page.click("#step-n5"); await page.click("#tab-words");
+    await page.click("#dir-de"); await page.click("#startWords");
+    const face = await page.textContent("#wordFace");
+    const des = await ev(() => window.NihongoStufen.LEVELS[1].words.map(w => w.de));
+    assert(des.includes(face), "kein deutsches Wort: " + face);
+    await page.click("#endWords"); assert(await page.$("#wordlist"), "Runde beenden führt zur Wortliste");
+    await page.click("#dir-jp");
+  });
+  await test("Lösch-Bestätigung ist anfangs unsichtbar (Regression)", async () => {
+    eq(await page.isVisible("#confirmBox"), false);
+  });
+  await test("Schreibweise wechseln ändert die Lernkarte (N5: Furigana → Kanji → Rōmaji → Katakana)", async () => {
+    await page.click("#step-n5"); await page.click("#tab-learn"); await page.click("#nextCard"); // Karte 2: 会う
+    await page.click("#script-furigana"); assert(await page.$("#cardFace ruby"), "Furigana-Ruby fehlt");
+    await page.click("#script-kanji"); eq(await page.textContent("#cardFace"), "会う");
+    await page.click("#script-romaji"); eq(await page.textContent("#cardFace"), "au");
+    await page.click("#script-katakana"); eq(await page.textContent("#cardFace"), "アウ");
+  });
+  await test("Kana-Gruppenfilter: Kombinationen zeigt 33 Karten, beginnend mit きゃ", async () => {
+    await page.click("#step-kana"); await page.click("#tab-learn"); await page.click("#script-hiragana");
+    await page.click("#kg-yoon");
+    const txt = await page.textContent("#panel"); const face = await page.textContent("#cardFace");
+    await page.click("#prevCard"); const last = await page.textContent("#cardFace");
+    await page.click("#kg-all"); const all = await page.textContent("#panel");
+    eq([face, last, /1 \/ 33/.test(txt), /1 \/ 104/.test(all)], ["きゃ", "ぴょ", true, true]);
+    await page.click("#step-n5"); await page.click("#tab-learn"); await page.click("#script-katakana");
+  });
+  await test("Karte umdrehen zeigt alle Schreibweisen und Deutsch", async () => {
+    await page.click("#nextCard"); await page.click("#card"); const t = await page.textContent("#card");
+    for (const s of ["会う", "あう", "アウ", "au", "treffen"]) assert(t.includes(s), "fehlt: " + s);
+  });
+  await test("Gesperrte Stufe öffnet direkt den Einstufungstest", async () => {
+    eq(await page.textContent("#tab-test .tl-long"), "Einstufungstest");
+    await page.click("#step-n2"); eq(await page.getAttribute("#tab-test", "aria-selected"), "true");
+  });
+  await test("Kana-Test nicht bestanden → Stempel 不合格, N5 bleibt gesperrt", async () => {
+    await page.click("#step-kana"); await page.click("#tab-test"); await page.click("#startQuiz");
+    await answerTest(false);
+    assert((await page.textContent("#result")).includes("不合格")); eq(await stateOf("n5"), "locked");
+  });
+  await test("Kana-Test bestanden → 合格, N5 offen, Kana mit Stempel", async () => {
+    await page.click("#restartQuiz"); await answerTest(true);
+    assert((await page.textContent("#score")).includes("12 / 12"));
+    eq([await stateOf("kana"), await stateOf("n5")], ["passed", "open"]);
+  });
+  await test("Im Test gibt es keine Sofort-Rückmeldung, beim Üben schon", async () => {
+    await page.click("#goNext"); await page.click("#tab-test"); await page.click("#startQuiz");
+    await page.click("#choice-0"); assert(!(await page.$(".feedback")), "Test zeigt Feedback");
+    await page.click("#tab-practice"); await page.click("#startQuiz"); await page.click("#choice-0");
+    assert(await page.$(".feedback"), "Üben zeigt kein Feedback");
+  });
+  await test("Fortschritt bleibt nach Neuladen erhalten", async () => {
+    await page.reload(); eq([await stateOf("kana"), await stateOf("n5")], ["passed", "open"]);
+  });
+  await test("Zurücksetzen fragt nach und sperrt danach wieder", async () => {
+    await page.click("#resetBtn"); await page.click("#confirmNo"); eq(await stateOf("kana"), "passed");
+    await page.click("#resetBtn"); await page.click("#confirmYes"); eq([await stateOf("kana"), await stateOf("n5")], ["open", "locked"]);
+  });
+  await test("Keine JavaScript-Fehler in der Konsole", async () => { eq(errors, []); });
+
+  results.push("E2E: Aussprache");
+  // Sprachausgabe wird durch einen Stub ersetzt, der mitschreibt, was gesprochen würde.
+  async function audioPage(mode) {
+    const c = await browser.newContext(); const p = await c.newPage(); const errs = [];
+    p.on("pageerror", e => errs.push(e.message));
+    await p.addInitScript(mode => {
+      window.__spoken = [];
+      if (mode === "none") { Object.defineProperty(window, "speechSynthesis", { value: undefined, configurable: true }); return; }
+      const voices = mode === "novoice" ? [{ name: "English", lang: "en-US" }] : [{ name: "English", lang: "en-US" }, { name: "Google 日本語", lang: "ja-JP" }];
+      Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { getVoices: () => voices, cancel() {}, speaking: false, pending: false, resume() {}, speak(u) { window.__spoken.push({ text: u.text, lang: u.lang, rate: u.rate, voice: u.voice && u.voice.name }); if (mode !== "silent") setTimeout(() => u.onstart && u.onstart({}), 10); }, onvoiceschanged: null } });
+      window.SpeechSynthesisUtterance = function (t) { this.text = t; };
+    }, mode);
+    await p.goto(URL);
+    return { p, c, errs, spoken: () => p.evaluate(() => window.__spoken) };
+  }
+  await test("Einzelnes Zeichen: Lautsprecher spricht das Kana auf Japanisch mit japanischer Stimme", async () => {
+    const a = await audioPage("ok");
+    await a.p.click("#script-katakana"); await a.p.click("#sayCard");
+    const r = await a.spoken(); await a.c.close();
+    eq(r, [{ text: "あ", lang: "ja-JP", rate: 0.95, voice: "Google 日本語" }]);
+  });
+  await test("Wort: spricht die Kana-Lesung (nicht das Kanji), auch in Kanji- und Rōmaji-Ansicht", async () => {
+    const a = await audioPage("ok");
+    await a.p.click("#step-n5"); await a.p.click("#tab-learn"); await a.p.click("#nextCard");
+    await a.p.click("#script-kanji"); await a.p.click("#sayCard");
+    await a.p.click("#script-romaji"); await a.p.click("#sayCard");
+    const r = (await a.spoken()).map(x => x.text); await a.c.close();
+    eq(r, ["あう", "あう"]);
+  });
+  await test("Tempo „Langsam“ spricht langsamer und wird gespeichert", async () => {
+    const a = await audioPage("ok");
+    await a.p.click("#rate-slow"); await a.p.click("#sayCard"); const r = await a.spoken();
+    await a.p.reload(); const pressed = await a.p.getAttribute("#rate-slow", "aria-pressed");
+    await a.c.close();
+    eq([r[0].rate, pressed], [0.6, "true"]);
+  });
+  await test("Wortliste: jedes angezeigte Wort hat einen Lautsprecher (60 pro Seite)", async () => {
+    const a = await audioPage("ok");
+    await a.p.click("#step-n5"); await a.p.click("#tab-words");
+    const n = await a.p.$$eval("#wordlist .say", b => b.length);
+    await a.p.click("#wordlist .say >> nth=1");
+    const r = await a.spoken(); await a.c.close();
+    eq([n, r[r.length - 1].text], [60, "あう"]);
+  });
+  await test("Wortliste: Suche nach Rōmaji ohne Längenstrich, Deutsch und Kana; „Weitere anzeigen“", async () => {
+    const a = await audioPage("ok");
+    await a.p.click("#step-n5"); await a.p.click("#tab-words");
+    const before = await a.p.textContent("#wlCount");
+    await a.p.click("#moreWords"); const after = await a.p.textContent("#wlCount");
+    await a.p.fill("#wlSearch", "gakko"); const t1 = await a.p.textContent("#wordlist");
+    const focused = await a.p.evaluate(() => document.activeElement && document.activeElement.id);
+    await a.p.fill("#wlSearch", "Wörterbuch"); const t2 = await a.p.textContent("#wordlist");
+    await a.p.fill("#wlSearch", "しんぶん"); const t3 = await a.p.textContent("#wordlist");
+    await a.p.fill("#wlSearch", "xyzxyz"); const t4 = await a.p.textContent("#wordlist");
+    await a.c.close();
+    eq([before, after, t1.includes("学校"), focused, t2.includes("辞書"), t3.includes("新聞"), /Kein Wort gefunden/.test(t4)], ["60 von 675 Wörtern", "120 von 675 Wörtern", true, "wlSearch", true, true, true]);
+  });
+  await test("Wörter lernen Deutsch → Japanisch: Ton erst nach dem Aufdecken (verrät sonst die Lösung)", async () => {
+    const a = await audioPage("ok");
+    await a.p.click("#tab-words"); await a.p.click("#dir-de"); await a.p.click("#startWords");
+    const before = !!(await a.p.$("#sayWord"));
+    await a.p.click("#wordReveal"); const after = !!(await a.p.$("#sayWord"));
+    await a.c.close(); eq([before, after], [false, true]);
+  });
+  await test("Prüfung: kein Lautsprecher während des Tests; beim Üben nach der Antwort", async () => {
+    const a = await audioPage("ok");
+    await a.p.click("#tab-test"); await a.p.click("#startQuiz");
+    const inTest = await a.p.$$eval("#panel .say", b => b.length);
+    await a.p.click("#tab-practice"); await a.p.click("#startQuiz");
+    const beforeAnswer = await a.p.$$eval("#panel .say", b => b.length);
+    await a.p.click("#choice-0"); const afterAnswer = !!(await a.p.$("#sayFeedback"));
+    await a.c.close(); eq([inTest, beforeAnswer, afterAnswer], [0, 0, true]);
+  });
+  await test("Keine japanische Stimme installiert → verständlicher Hinweis, kein Absturz", async () => {
+    const a = await audioPage("novoice");
+    await a.p.click("#sayCard");
+    const msg = await a.p.textContent("#audioMsg"); const vis = await a.p.isVisible("#audioMsg");
+    await a.p.click("#audioMsgClose"); const hidden = !(await a.p.isVisible("#audioMsg"));
+    await a.c.close(); assert(vis && /keine japanische Stimme/.test(msg) && hidden, msg); eq(a.errs, []);
+  });
+  await test("Ton testen: spricht こんにちは und zeigt die verwendete Stimme an", async () => {
+    const a = await audioPage("ok");
+    const label = await a.p.textContent("#voiceName"); await a.p.click("#audioTest");
+    await a.p.waitForTimeout(3000); const vis = await a.p.isVisible("#audioMsg");
+    const r = (await a.spoken()).map(x => x.text); await a.c.close();
+    eq([label, r, vis, a.errs], ["Stimme: Google 日本語", ["こんにちは"], false, []]);
+  });
+  await test("Ansage startet nicht (stummes Gerät / Desktop-App) → Hinweis mit Lösungen nach 2,5 s", async () => {
+    const a = await audioPage("silent");
+    await a.p.click("#sayCard"); const early = await a.p.isVisible("#audioMsg");
+    await a.p.waitForTimeout(3000); const msg = await a.p.textContent("#audioMsg");
+    await a.c.close(); eq(early, false); assert(/startet nicht/.test(msg) && /Chrome oder Edge/.test(msg), msg);
+  });
+  await test("Browser ohne Sprachausgabe → Hinweis, App läuft weiter", async () => {
+    const a = await audioPage("none");
+    await a.p.click("#sayCard"); const msg = await a.p.textContent("#audioMsg");
+    await a.p.click("#card"); const flipped = (await a.p.textContent("#card")).includes("Katakana");
+    await a.c.close(); assert(/keine Sprachausgabe/.test(msg), msg); eq([flipped, a.errs], [true, []]);
+  });
+
+  results.push("E2E: Kanji-Bausteine");
+  async function kanjiPage() {
+    const c = await browser.newContext({ viewport: { width: 390, height: 800 } }); const p = await c.newPage(); const errs = [];
+    p.on("pageerror", e => errs.push(e.message));
+    await p.addInitScript(() => localStorage.setItem("nihongo-stufen-v1", JSON.stringify({ progress: { unlocked: 5, passed: {}, best: {}, words: {} }, script: "kanji", level: "n5" })));
+    await p.goto(URL); return { c, p, errs };
+  }
+  await test("Kanji-Tab: Gitter der Stufe, Antippen öffnet Zerlegung mit Bausteinen", async () => {
+    const k = await kanjiPage(); const p = k.p;
+    const kanaTabs = await p.evaluate(() => { document.querySelector("#step-kana").click(); return !!document.querySelector("#tab-kanji"); });
+    await p.click("#step-n5"); await p.click("#tab-kanji");
+    const n = await p.$$eval("#kgrid .kcell", e => e.length);
+    await p.click('#kgrid [data-kanji="休"]');
+    const title = await p.textContent("#kTitle"), parts = await p.$$eval("#kParts .kpart .kel", e => e.map(x => x.textContent));
+    await k.c.close(); eq([kanaTabs, n > 50, title, parts], [false, true, "休", ["亻", "木"]]); eq(k.errs, []);
+  });
+  await test("Baustein antippen: Striche hervorgehoben, andere abgeblendet, „kommt auch vor in“, erneut tippen hebt auf", async () => {
+    const k = await kanjiPage(); const p = k.p;
+    await p.evaluate(() => window.NihongoStufen._open && 0); await p.click("#tab-kanji"); await p.click('#kgrid [data-kanji="休"]');
+    const total = await p.$$eval(".ksvg path", e => e.length);
+    await p.click("#kpart-0");
+    const r1 = [await p.$$eval(".ksvg path.on", e => e.length), await p.$$eval(".ksvg path.dim", e => e.length), await p.getAttribute("#kpart-0", "aria-pressed"), !!(await p.$("#kAlso")), /Mensch/.test(await p.textContent("#kInfo"))];
+    await p.click("#kpart-0");
+    const r2 = [await p.$$eval(".ksvg path.dim", e => e.length), !!(await p.$("#kInfo"))];
+    await k.c.close(); eq(r1.slice(2), ["true", true, true]); eq(r1[0] + r1[1], total); assert(r1[0] === 2, "亻 hat 2 Striche: " + r1[0]); eq(r2, [0, false]); eq(k.errs, []);
+  });
+  await test("Weiterklicken zu einem anderen Kanji und „←“ zurück; Esc und Hintergrund schließen", async () => {
+    const k = await kanjiPage(); const p = k.p;
+    await p.click("#tab-kanji"); await p.click('#kgrid [data-kanji="休"]'); await p.click("#kpart-1"); await p.click("#kSelf");
+    const t2 = await p.textContent("#kTitle"); await p.click("#kanjiBack"); const t3 = await p.textContent("#kTitle");
+    await p.keyboard.press("Escape"); const hidden1 = await p.$eval("#kanjiSheet", e => e.hidden);
+    await p.click('#kgrid [data-kanji="休"]'); await p.mouse.click(195, 5); const hidden2 = await p.$eval("#kanjiSheet", e => e.hidden);
+    await k.c.close(); eq([t2, t3, hidden1, hidden2], ["木", "休", true, true]); eq(k.errs, []);
+  });
+  await test("Kanji-Chips: Karten-Rückseite, aufgedeckte Wörter-Karte und Üben-Rückmeldung", async () => {
+    const k = await kanjiPage(); const p = k.p; const found = [];
+    for (let i = 0; i < 30 && found.length === 0; i++) { await p.click("#card"); if (await p.$("#cardKanji")) found.push("card"); else { await p.click("#card"); await p.click("#nextCard"); } }
+    await p.click("#cardKanji .kchip"); const opened = !(await p.$eval("#kanjiSheet", e => e.hidden)); await p.click("#kanjiClose");
+    await p.click("#tab-words"); await p.click("#startWords");
+    for (let i = 0; i < 8; i++) { await p.click("#wordReveal"); if (await p.$("#wordKanji")) { found.push("word"); break; } await p.click("#wordYes"); if (!(await p.$("#wordReveal"))) break; }
+    await p.click("#tab-practice"); await p.click("#startQuiz");
+    for (let i = 0; i < 12; i++) { await p.click("#choice-0"); if (await p.$("#fbKanji")) { found.push("practice"); break; } if (!(await p.$("#nextQ"))) break; await p.click("#nextQ"); }
+    await k.c.close(); eq([found, opened], [["card", "word", "practice"], true]); eq(k.errs, []);
+  });
+  await test("Unterbausteine: 語 → 吾 antippen zeigt 五 und 口; 五 hebt 4 Striche hervor; erneut tippen geht eine Ebene zurück", async () => {
+    const k = await kanjiPage(); const p = k.p;
+    await p.evaluate(() => { const b = document.createElement("button"); b.dataset.kanji = "語"; document.body.appendChild(b); b.click(); b.remove(); });
+    await p.click("#kpart-1"); const subs = await p.$$eval("#kSub .kel", e => e.map(x => x.textContent));
+    await p.click("#kpart-1-0");
+    const r = [await p.$$eval(".ksvg path.on", e => e.length), await p.getAttribute("#kpart-1", "aria-pressed"), (await p.textContent("#kCrumbs")).replace(/\s/g, "")];
+    await p.click("#kpart-1-0"); const back = [await p.getAttribute("#kpart-1", "aria-pressed"), !!(await p.$("#kSub"))];
+    await k.c.close(); eq([subs, r, back], [["五", "口"], [4, "true", "語›吾›五"], ["true", true]]); eq(k.errs, []);
+  });
+  await test("Einzelstriche (z. B. 鳥) sind beschriftet und als eigener Teil wählbar; Strichfolge spielt alle Striche nacheinander ab", async () => {
+    const k = await kanjiPage(); const p = k.p;
+    await p.evaluate(() => { const b = document.createElement("button"); b.dataset.kanji = "鳥"; document.body.appendChild(b); b.click(); b.remove(); });
+    const name = await p.textContent("#kpart-x .kpn"), note = await p.textContent("#kpart-0 .knote");
+    await p.click("#kpart-x"); const on = await p.$$eval(".ksvg path.on", e => e.length), info = await p.textContent("#kInfo");
+    await p.click("#kPlay"); const play = await p.$eval(".ksvg", s => [s.classList.contains("play"), s.querySelectorAll("path[pathLength]").length, s.querySelectorAll("path").length]);
+    await k.c.close(); eq([on, play[0], play[1] === play[2]], [7, true, true]); assert(/Kopf/.test(name) && /Kopf/.test(info) && /kein Feuer/.test(note), name + " | " + note); eq(k.errs, []);
+  });
+  await test("N1-Kanji-Tab zeigt zusätzlich die 314 weiteren Jōyō-Kanji; ihr Fenster nennt „in keinem Wort der Liste“", async () => {
+    const k = await kanjiPage(); const p = k.p;
+    await p.click("#step-n1"); await p.click("#tab-kanji");
+    const n = await p.$$eval("#kgridX .kcell", e => e.length), n5 = await p.evaluate(() => { document.querySelector("#step-n5").click(); document.querySelector("#tab-kanji").click(); return !!document.querySelector("#kgridX"); });
+    await p.click("#step-n1"); await p.click("#tab-kanji"); await p.click('#kgridX [data-kanji="亀"]');
+    const t = await p.textContent("#kStrokes"), words = !!(await p.$(".kwords"));
+    await k.c.close(); eq([n, n5, /keinem Wort/.test(t), words], [314, false, true, false]); eq(k.errs, []);
+  });
+  await test("Lesungen stehen in voller Breite unter dem Bild, jede mit eigenem Lautsprecher", async () => {
+    const k = await kanjiPage(); const p = k.p;
+    await p.evaluate(() => { const b = document.createElement("button"); b.dataset.kanji = "新"; document.body.appendChild(b); b.click(); b.remove(); });
+    const r = await p.evaluate(() => { const on = document.getElementById("kOn"), kun = document.getElementById("kKun"), sheet = document.querySelector(".ksheet");
+      return [!!document.getElementById("sayOn"), !!document.getElementById("sayKun"), kun.getBoundingClientRect().width > sheet.clientWidth * 0.7, document.querySelector(".kmeta").contains(on), kun.textContent.includes("-")]; });
+    await k.c.close(); eq(r, [true, true, true, false, false]); eq(k.errs, []);
+  });
+  await test("Auswahl eines Bausteins weiter unten springt nicht nach oben (Scroll-Position bleibt)", async () => {
+    const k = await kanjiPage(); const p = k.p;
+    await p.evaluate(() => { const b = document.createElement("button"); b.dataset.kanji = "器"; document.body.appendChild(b); b.click(); b.remove(); });
+    await p.$eval(".ksheet", s => { s.scrollTop = 260; }); const before = await p.$eval(".ksheet", s => s.scrollTop);
+    await p.click("#kpart-3"); const after = await p.$eval(".ksheet", s => s.scrollTop);
+    await k.c.close(); assert(before > 100, "vorher " + before); eq(after, before); eq(k.errs, []);
+  });
+  await test("Tastatur: Kanji-Fenster fängt den Fokus, Esc gibt ihn an den Auslöser zurück", async () => {
+    const k = await kanjiPage(); const p = k.p;
+    await p.click("#tab-kanji"); await p.focus('#kgrid [data-kanji="休"]'); await p.keyboard.press("Enter");
+    const f1 = await p.evaluate(() => document.activeElement.id);
+    await p.keyboard.press("Shift+Tab"); const inSheet = await p.evaluate(() => document.getElementById("kanjiSheet").contains(document.activeElement));
+    await p.keyboard.press("Escape"); const f2 = await p.evaluate(() => document.activeElement.dataset.kanji);
+    await k.c.close(); eq([f1, inSheet, f2], ["kanjiClose", true, "休"]); eq(k.errs, []);
+  });
+  await test("Kanji-Ansicht auf 390 px: kein horizontales Scrollen (Grundzeichen und Zeichen mit vielen Teilen)", async () => {
+    const k = await kanjiPage(); const p = k.p; const over = [];
+    await p.click("#tab-kanji"); if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) over.push("grid");
+    for (const ch of ["人", "酒", "語", "鬱", "満", "響", "鳥", "金", "璽", "鶴"]) {
+      await p.evaluate(c => { const b = document.createElement("button"); b.dataset.kanji = c; b.id = "tmpK"; document.body.appendChild(b); b.click(); b.remove(); }, ch);
+      const parts = await p.$$("#kParts .kpart"); if (parts.length) await parts[0].click();
+      if (await p.$eval(".ksheet", e => e.scrollWidth > e.clientWidth + 1)) over.push(ch);
+      await p.click("#kanjiClose");
+    }
+    await k.c.close(); eq(over, []); eq(k.errs, []);
+  });
+
+  results.push("E2E: Robustheit");
+  await test("Unvollständiger Spielstand (ohne passed/best, unlocked außerhalb) führt nicht zum Absturz", async () => {
+    const c5 = await browser.newContext(); const p5 = await c5.newPage(); const errs = [];
+    p5.on("pageerror", e => errs.push(e.message));
+    await p5.addInitScript(() => { if (!sessionStorage.getItem("y")) { sessionStorage.setItem("y", 1); localStorage.setItem("nihongo-stufen-v1", JSON.stringify({ progress: { unlocked: 99 }, script: "kanji", level: "n2" })); } });
+    await p5.goto(URL); const st = [await p5.getAttribute("#step-n1", "data-state"), await p5.getAttribute("#step-kana", "data-state")];
+    await p5.click("#tab-test"); await p5.click("#startQuiz");
+    await c5.close(); eq([st, errs], [["open", "open"], []]);
+  });
+  await test("Reiterwechsel während des Aufstiegstests bricht den Test ab (kein Nachschlagen)", async () => {
+    const k = await kanjiPage(); const p = k.p;
+    await p.click("#tab-test"); await p.click("#startQuiz"); await p.click("#choice-0");
+    await p.click("#tab-words"); await p.click("#tab-test");
+    const r = [!!(await p.$("#startQuiz")), await p.evaluate(() => window.NihongoStufen._state().quiz)];
+    await k.c.close(); eq(r, [true, null]); eq(k.errs, []);
+  });
+  await test("Tastatur: nach „Weiter →“ bleibt der Fokus auf dem Knopf", async () => {
+    const k = await kanjiPage(); const p = k.p;
+    await p.focus("#nextCard"); await p.keyboard.press("Enter"); await p.keyboard.press("Enter");
+    const r = [await p.evaluate(() => document.activeElement.id), await p.evaluate(() => window.NihongoStufen._state().card)];
+    await k.c.close(); eq(r, ["nextCard", 2]); eq(k.errs, []);
+  });
+  await test("Gespeicherte unbekannte Stufe/Schrift → sauberer Start statt Absturz", async () => {
+    const c5 = await browser.newContext(); const p5 = await c5.newPage(); const errs = []; p5.on("pageerror", e => errs.push(e.message));
+    await p5.addInitScript(() => localStorage.setItem("nihongo-stufen-v1", JSON.stringify({ progress: { unlocked: 0, passed: {}, best: {} }, script: "klingonisch", level: "n9" })));
+    await p5.goto(URL); const r = [await p5.getAttribute("#step-kana", "aria-current"), await p5.getAttribute("#script-furigana", "aria-pressed")];
+    await c5.close(); eq([r, errs], [["true", "true"], []]);
+  });
+  await test("Handy-Breite (390 px): kein horizontales Scrollen, in allen Ansichten", async () => {
+    const m = await browser.newPage({ viewport: { width: 390, height: 800 } }); await m.goto(URL);
+    const over = [];
+    for (const lv of ["kana", "n1"]) for (const tab of ["learn", "words", "kanji", "practice", "test"]) {
+      await m.click("#step-" + lv); if (!(await m.$("#tab-" + tab))) continue; await m.click("#tab-" + tab); if (await m.$("#startQuiz")) await m.click("#startQuiz"); if (await m.$("#startWords")) { await m.click("#startWords"); await m.click("#wordReveal"); }
+      if (await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) over.push(lv + "/" + tab);
+      if (await m.$eval(".tabs", e => e.scrollWidth > e.clientWidth)) over.push(lv + "/" + tab + " (Reiterleiste abgeschnitten)");
+    }
+    await m.close(); eq(over, []);
+  });
+  await test("Blockierter Speicher (privates Fenster): App läuft trotzdem", async () => {
+    const c2 = await browser.newContext(); const p2 = await c2.newPage(); const errs = [];
+    p2.on("pageerror", e => errs.push(e.message));
+    await p2.addInitScript(() => { Storage.prototype.getItem = () => { throw new Error("blocked"); }; Storage.prototype.setItem = () => { throw new Error("blocked"); }; });
+    await p2.goto(URL); await p2.click("#step-kana"); await p2.click("#tab-practice"); await p2.click("#startQuiz"); await p2.click("#choice-0");
+    await c2.close(); eq(errs, []);
+  });
+  await test("Alter Spielstand (ohne Wörter-Fortschritt) wird übernommen", async () => {
+    const c4 = await browser.newContext(); const p4 = await c4.newPage();
+    await p4.addInitScript(() => { if (!sessionStorage.getItem("x")) { sessionStorage.setItem("x", 1); localStorage.setItem("nihongo-stufen-v1", JSON.stringify({ progress: { unlocked: 1, passed: { kana: true }, best: { kana: 100 } }, script: "kanji", level: "kana" })); } });
+    await p4.goto(URL); await p4.click("#tab-words"); await p4.click("#startWords"); await p4.click("#wordReveal"); await p4.click("#wordYes");
+    const r = [await p4.getAttribute("#step-n5", "data-state"), await p4.evaluate(() => Object.keys(window.NihongoStufen._state().progress.words).length)];
+    await c4.close(); eq(r, ["open", 1]);
+  });
+  await test("Kaputte gespeicherte Daten führen zu einem sauberen Neustart", async () => {
+    const c3 = await browser.newContext(); const p3 = await c3.newPage();
+    await p3.addInitScript(() => localStorage.setItem("nihongo-stufen-v1", "{kaputt"));
+    await p3.goto(URL); const st = await p3.getAttribute("#step-kana", "data-state"); await c3.close(); eq(st, "open");
+  });
+
+  await browser.close();
+
+  console.log(results.join("\n"));
+  console.log(`\n${pass} bestanden, ${fail} fehlgeschlagen`);
+  process.exit(fail ? 1 : 0);
+})();
