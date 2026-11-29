@@ -15,6 +15,8 @@ Die App enthält Daten aus offenen Quellen. Wer die Daten weiterverwendet, muss 
 - Lizenz: [Creative Commons BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - Geändert: Strichpfade übernommen, Bausteine zusammengefasst, Bruchstücke entfernt und einzelne Bausteine von Hand ergänzt.
 
+Dasselbe gilt für die Strichpfade der Kana zum Nachzeichnen (`var KANA_PATHS` in `index.html`), ebenfalls aus KanjiVG.
+
 **Weil KanjiVG „Share-Alike“ verlangt, steht der Datenblock `KDATA` (Strichpfade, Zerlegung, Erklärungen,
 deutsche Bedeutungen der Kanji) ebenfalls unter CC BY-SA 3.0.**
 
