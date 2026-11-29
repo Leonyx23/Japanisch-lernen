@@ -22,7 +22,7 @@ oder `index.html` herunterladen und im Browser öffnen.
 | Datei | Inhalt |
 |---|---|
 | `index.html` | die ganze App: Oberfläche, Logik und Daten |
-| `tests/run-tests.js` | 99 automatische Tests (Logik und echter Browser) |
+| `tests/run-tests.js` | 100 automatische Tests (Logik und echter Browser) |
 | `tests/monkey.js` | Zufalls-Klicktest: 24.000 zufällige Klicks auf Handy- und Desktop-Größe |
 | `docs/TESTPLAN.md` | was getestet wird und warum |
 | `LIZENZEN.md` | Herkunft und Lizenzen der Wort- und Kanji-Daten |
@@ -32,7 +32,7 @@ oder `index.html` herunterladen und im Browser öffnen.
 ```bash
 npm install
 npx playwright install chromium
-npm test               # 99 Tests
+npm test               # 100 Tests
 npm run test:zufall    # Zufalls-Klicktest
 ```
 
