@@ -173,7 +173,7 @@ ruby rt { font-family: var(--font-body); font-size: .32em; font-weight: 500; col
 .kcell .km { max-width: 100%; }
 .koverlay { position: fixed; inset: 0; z-index: 50; background: rgba(10, 14, 24, .45); display: flex; align-items: flex-end; justify-content: center;
   padding: max(12px, env(safe-area-inset-top, 0px)) max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px)); }
-.ksheet { background: var(--sheet); color: var(--ink); width: 100%; max-width: 600px; max-height: 92%; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 14px 18px max(20px, env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
+.ksheet { background: var(--sheet); color: var(--ink); width: 100%; max-width: 600px; max-height: 92%; overflow-y: auto; border-radius: 16px 16px 0 0; padding: 14px 18px max(20px, env(safe-area-inset-bottom, 0px)); box-shadow: 0 -8px 30px rgba(0,0,0,.25); overflow-wrap: break-word; hyphens: auto; }
 @media (min-width: 700px) { .koverlay { align-items: center; } .ksheet { border-radius: 16px; max-height: 88%; } }
 body.noscroll { overflow: hidden; }
 .khead { display: flex; justify-content: space-between; align-items: center; gap: 8px; }

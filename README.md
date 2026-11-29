@@ -4,7 +4,7 @@ Eine Lern-App für Japanisch in Stufen: von Hiragana und Katakana bis JLPT N1.
 Alles steckt in **einer einzigen Datei** (`index.html`) – kein Server, keine Installation, kein Konto.
 Der Fortschritt bleibt im Browser gespeichert.
 
-**Direkt öffnen:** https://leonyx23.github.io/Japanisch-lernen/ (nach dem ersten Veröffentlichen, siehe unten)
+**Direkt öffnen:** https://leonyx23.github.io/Japanisch-lernen/
 oder `index.html` herunterladen und im Browser öffnen.
 
 ## Was die App kann
@@ -38,11 +38,10 @@ npm run test:zufall    # Zufalls-Klicktest
 
 Bei jedem Push laufen beide automatisch auf GitHub (Reiter „Actions“).
 
-## Als Webseite veröffentlichen (einmalig)
+## Webseite
 
-Auf GitHub: **Settings → Pages → Source: „GitHub Actions“** auswählen.
-Danach wird die App bei jedem Push auf `main` automatisch unter
-https://leonyx23.github.io/Japanisch-lernen/ veröffentlicht.
+GitHub Pages veröffentlicht den Branch `main` automatisch unter https://leonyx23.github.io/Japanisch-lernen/
+(die leere Datei `.nojekyll` sorgt dafür, dass die Dateien unverändert ausgeliefert werden).
 
 Hinweis: Der Fortschritt wird pro Webseite gespeichert. Wer vorher eine andere Kopie der App benutzt hat
 (z. B. einen Claude-Link), fängt auf der GitHub-Seite neu an.

@@ -610,6 +610,19 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     await p.keyboard.press("Escape"); const f2 = await p.evaluate(() => document.activeElement.dataset.kanji);
     await k.c.close(); eq([f1, inSheet, f2], ["kanjiClose", true, "休"]); eq(k.errs, []);
   });
+  await test("Kanji-Fenster auf 390 px mit breiter Schrift: lange deutsche Wörter (z. B. „zusammenarbeiten“) brechen um statt überzustehen", async () => {
+    const k = await kanjiPage(); const p = k.p; const over = [];
+    await p.addStyleTag({ content: "body * { letter-spacing: .15em !important; }" }); // breitere Laufweite – wie eine breitere Schrift auf anderen Geräten
+    const longest = await p.evaluate(() => { const K = window.NihongoStufen.KDATA.K; // Kanji mit den längsten Einzelwörtern in der Bedeutung
+      return Object.keys(K).map(c => [c, Math.max(...K[c][0].split(/[\s,()]+/).map(w => w.length))]).sort((a, b) => b[1] - a[1]).slice(0, 6).map(x => x[0]).concat(["協"]); });
+    for (const ch of longest) {
+      await p.evaluate(c => { const b = document.createElement("button"); b.dataset.kanji = c; document.body.appendChild(b); b.click(); b.remove(); }, ch);
+      for (const id of [null, "kpart-0"]) { if (id && await p.$("#" + id)) await p.click("#" + id);
+        if (await p.$eval(".ksheet", e => e.scrollWidth > e.clientWidth + 1)) over.push(ch + (id ? "+Teil" : "")); }
+      await p.click("#kanjiClose");
+    }
+    await k.c.close(); eq(over, []); eq(k.errs, []);
+  });
   await test("Kanji-Ansicht auf 390 px: kein horizontales Scrollen (Grundzeichen und Zeichen mit vielen Teilen)", async () => {
     const k = await kanjiPage(); const p = k.p; const over = [];
     await p.click("#tab-kanji"); if (await p.evaluate(() => document.documentElement.scrollWidth > innerWidth)) over.push("grid");
