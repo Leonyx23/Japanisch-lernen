@@ -670,6 +670,17 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     await cb.close();
     eq([/\.json$/.test(name), r, reload, errs], [true, ["passed", "open", "locked", true, { "n5-30194407": 3, "n5-893eb5d3": 1 }], "open", []]);
   });
+  await test("Im Claude-Fenster (dort sind normale Downloads gesperrt) speichert „Als Datei speichern“ über die Download-Fähigkeit des Fensters", async () => {
+    const c = await browser.newContext(); const p = await c.newPage();
+    await p.addInitScript(d => { // Stellvertreter für das Claude-Fenster: nur die Speicher-Fähigkeit, wie die Plattform sie anbietet
+      localStorage.setItem("nihongo-stufen-v1", JSON.stringify(d));
+      window.claude = { use: name => Promise.resolve(name === "downloads" ? { save: req => { window.__saved = req; return Promise.resolve({ status: "saved" }); } } : null) };
+    }, SAVED);
+    await p.goto(URL); await p.click("#backupBtn"); await p.click("#backupSave");
+    await p.waitForFunction(() => window.__saved);
+    const r = await p.evaluate(() => [window.__saved.filename, JSON.parse(window.__saved.data).progress.unlocked, document.getElementById("backupMsg").textContent]);
+    await c.close(); eq([/^nihongo-fortschritt-.*\.json$/.test(r[0]), r[1], /gespeichert/.test(r[2])], [true, 3, true]);
+  });
   await test("Fortschritt per Code: kaputter Code ändert nichts und sagt es; gültiger Code wird übernommen", async () => {
     const c = await browser.newContext(); const p = await c.newPage();
     await p.goto(URL); await p.click("#backupBtn");

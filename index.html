@@ -534,9 +534,18 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       '<button type="button" class="btn primary" id="backupApply">Code übernehmen</button><button type="button" class="btn" id="backupClose">Schließen</button></div>' +
       '<p class="muted" id="backupMsg" role="status" style="margin:0">' + esc(S.backupMsg || "") + "</p>";
   }
+  // Im Claude-Fenster sind normale Downloads gesperrt; dort speichert die Download-Fähigkeit des Fensters. Anderswo (GitHub, Datei) gibt es sie nicht → normaler Download.
+  var dlCap = null;
+  try { if (window.claude && window.claude.use) window.claude.use("downloads").then(function (d) { dlCap = d; }, function () {}); } catch (e) {}
   function downloadBackup() {
+    var name = "nihongo-fortschritt-" + dayStr(0) + ".json", msg = function (t) { var m = $("backupMsg"); if (m) m.textContent = t; };
+    if (dlCap) {
+      dlCap.save({ filename: name, data: backupCode() }).then(function () { msg("Datei gespeichert."); },
+        function (e) { if (!e || e.code !== "declined") msg("Als Datei speichern geht hier nicht – kopiere stattdessen den Code."); });
+      return;
+    }
     var a = document.createElement("a"), url = URL.createObjectURL(new Blob([backupCode()], { type: "application/json" }));
-    a.href = url; a.download = "nihongo-fortschritt-" + new Date().toISOString().slice(0, 10) + ".json";
+    a.href = url; a.download = name;
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
 
