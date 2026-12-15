@@ -46,7 +46,7 @@ im ruhigen Stil gemütlicher Reparatur-Spiele:
 | Datei | Inhalt |
 |---|---|
 | `index.html` | die ganze App: Oberfläche, Logik und Daten |
-| `tests/run-tests.js` | 149 automatische Tests (Logik und echter Browser) |
+| `tests/run-tests.js` | 153 automatische Tests (Logik und echter Browser) |
 | `tests/monkey.js` | Zufalls-Klicktest: 24.000 zufällige Klicks auf Handy- und Desktop-Größe |
 | `docs/TESTPLAN.md` | was getestet wird und warum |
 | `LIZENZEN.md` | Herkunft und Lizenzen der Wort- und Kanji-Daten |
@@ -56,7 +56,7 @@ im ruhigen Stil gemütlicher Reparatur-Spiele:
 ```bash
 npm install
 npx playwright install chromium
-npm test               # 149 Tests
+npm test               # 153 Tests
 npm run test:zufall    # Zufalls-Klicktest
 npm run test:live      # dieselben Tests gegen die veröffentlichte Seite
 ```

@@ -398,6 +398,13 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     eq(r, [{ n5: { l: 0, u: 0 } }, { b: "2026-01-02" }, { total: 0, day: "", today: 0 }, 30]);
   });
 
+  await test("Alter Spielstand: Wörter ohne Datum zählen höchstens mit einer Wiederholung (10) als fällig", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen, p = N.freshProgress(); N.LEVELS[1].items.slice(0, 30).forEach(x => p.words[x.id] = 1);
+      const d = N.LEVELS[1].items[40].id; p.words[d] = 1; p.due[d] = "2026-12-01";
+      const r = N.dueItems(p, "n5", "2026-12-15"); return [r.length, r.filter(x => x.id === d).length]; });
+    eq(r, [11, 1]);
+  });
+
   results.push("E2E: Oberfläche");
   await ev(() => localStorage.clear()); await page.reload();
   const stateOf = id => page.getAttribute("#step-" + id, "data-state");
@@ -1074,6 +1081,31 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     const res = await p.textContent("#lessonResult"); await p.click("#lessonDone");
     const r = [res.includes("ganze Stufe"), await p.getAttribute("#step-kana", "data-state"), await p.getAttribute("#step-n5", "data-state")];
     await c.close(); eq(r, [true, "passed", "open"]); eq(errs, []);
+  });
+
+  await test("Abbrechen verwirft die Lektion: keine Fächer, keine Termine, Vorstellen beginnt neu", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#tab-path"); await p.click("#lesson-0-0");
+    while (await p.$("#lessonNext")) await p.click("#lessonNext");
+    for (let i = 0; i < 3; i++) { await p.click("#lchoice-0"); if (await p.$("#lessonCont")) await p.click("#lessonCont"); }
+    await p.click("#lessonQuit"); await p.reload(); await p.click("#tab-path");
+    const r = await p.evaluate(() => { const S = window.NihongoStufen._state(); return [Object.keys(S.progress.words).length, Object.keys(S.progress.due).length]; });
+    await p.click("#lesson-0-0"); let n = 0; while (await p.$("#lessonNext")) { n++; await p.click("#lessonNext"); }
+    await c.close(); eq([r, n], [[0, 0], 8]); eq(errs, []);
+  });
+  await test("Kurze letzte Einheit: Einheiten-Test nennt die echte Fragenzahl", async () => {
+    const n = await page.evaluate(() => { const u = window.NihongoStufen.pathUnits("n5"); return [u.length, u[u.length - 1].lessons.flat().length]; });
+    const ls = await page.evaluate(() => window.NihongoStufen.pathUnits("n5").flatMap(u => u.lessons).length);
+    const { c, p, errs } = await freshPage({ unlocked: 1, passed: { kana: true }, best: {}, words: {}, path: { n5: { l: ls, u: n[0] - 1 } } });
+    await p.click("#step-n5"); await p.click("#tab-path");
+    const row = await p.$eval("#unitTest-" + (n[0] - 1), b => b.closest("li").textContent);
+    await c.close(); eq([row.includes(Math.min(12, n[1]) + " Fragen"), row.includes("12 Fragen") === (n[1] >= 12)], [true, true]); eq(errs, []);
+  });
+  await test("Nach der Lektion sagt Hana richtig, wann die Wörter wiederkommen", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#tab-path"); await p.click("#lesson-0-0"); await playLesson(p, true);
+    const t = await p.textContent("#teamText");
+    await c.close(); eq([t.includes("in 3 Tagen"), t.includes("morgen")], [true, true]); eq(errs, []);
   });
 
   results.push("E2E: Robustheit");

@@ -552,10 +552,13 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     setDue(p, id, p.words[id], today);
     return p;
   }
-  function dueItems(progress, levelId, today) { // fehlendes Datum (Wort aus der Zeit vor dem Pfad) zählt als am längsten fällig
-    var due = progress.due || {};
-    return LEVELS[levelIndex(levelId)].items.filter(function (x) { return x.id in progress.words && !(due[x.id] > today); })
-      .sort(function (a, b) { var da = due[a.id] || "", db = due[b.id] || ""; return da < db ? -1 : da > db ? 1 : 0; });
+  function dueItems(progress, levelId, today) {
+    // Wörter ohne Datum (gelernt vor dem Pfad) zählen als am längsten fällig – aber höchstens eine Wiederholung voll auf einmal,
+    // sonst stünde nach dem Update ein riesiger Rückstand da. Sobald sie beantwortet sind, rücken die nächsten nach.
+    var due = progress.due || {}, seen = LEVELS[levelIndex(levelId)].items.filter(function (x) { return x.id in progress.words; });
+    var undated = seen.filter(function (x) { return !due[x.id]; }).slice(0, REVIEW_LEN);
+    return undated.concat(seen.filter(function (x) { return due[x.id] && due[x.id] <= today; })
+      .sort(function (a, b) { return due[a.id] < due[b.id] ? -1 : due[a.id] > due[b.id] ? 1 : 0; }));
   }
   function finishLesson(progress, levelId, unitIdx, lessonIdx) {
     var p = JSON.parse(JSON.stringify(progress)), s = pathState(p, levelId);
@@ -1037,10 +1040,9 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       queue: shuffle(items, rng).map(function (x, i) { return lessonQuestion(l, x, i, kind === "unit"); }) };
   }
   function lessonAnswer(k) {
-    var ls = S.lesson, q = ls.queue[0], ok = q.choices[k].correct, today = dayStr(0);
+    var ls = S.lesson, q = ls.queue[0], ok = q.choices[k].correct;
     ls.answered = k; ls.asked++;
-    if (!(q.item.id in ls.first)) { ls.first[q.item.id] = ok; if (ok) ls.correct++; S.progress = scheduleWord(S.progress, q.item.id, ok, today); }
-    touchDay(); save();
+    if (!(q.item.id in ls.first)) { ls.first[q.item.id] = ok; if (ok) ls.correct++; } // gespeichert wird erst am Ende – Abbrechen verwirft alles
     if (ls.kind === "unit") lessonContinue(); // Einheiten-Test: keine Rückmeldung bis zum Ende
   }
   function lessonContinue() {
@@ -1052,6 +1054,8 @@ footer { color: var(--ink-soft); font-size: .78rem; }
   function finishLessonRun() {
     var ls = S.lesson, today = dayStr(0), before = (S.progress.xp.day === today ? S.progress.xp.today : 0), xp = 0;
     ls.done = true;
+    Object.keys(ls.first).forEach(function (id) { S.progress = scheduleWord(S.progress, id, ls.first[id], today); });
+    touchDay();
     if (ls.kind === "lesson") { S.progress = finishLesson(S.progress, ls.level, ls.unit, ls.lesson); xp = XP_LESSON; }
     else if (ls.kind === "review") xp = XP_REVIEW;
     else {
@@ -1067,7 +1071,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     if (ls.levelDone) { var nx = LEVELS[levelIndex(ls.level) + 1]; teamSay("mochi", "cheer", "合格! Du hast den ganzen Pfad geschafft – " + (nx ? "Stufe " + nx.label + " ist frei!" : "die höchste Stufe ist bestanden!")); }
     else if (before < goal && now >= goal) teamSay("mochi", "cheer", "Tagesziel geschafft: " + now + " XP! Morgen wieder? Ich zähle mit.");
     else if (ls.kind === "unit") teamSay("mochi", ls.passed ? "cheer" : "soft", ls.passed ? "合格! Die nächste Einheit ist frei." : "Noch nicht ganz – geh die Lektionen der Einheit nochmal durch, dann klappt es.");
-    else teamSay("hana", "happy", ls.kind === "review" ? "Wiederholung erledigt. Was du heute gewusst hast, kommt erst in ein paar Tagen wieder." : "Lektion geschafft! Die neuen Wörter kommen morgen zur Wiederholung zurück – so bleiben sie hängen.");
+    else teamSay("hana", "happy", ls.kind === "review" ? "Wiederholung erledigt. Was du heute gewusst hast, kommt erst in ein paar Tagen wieder." : "Lektion geschafft! Was du gleich wusstest, kommt frühestens in 3 Tagen zur Wiederholung, was danebenging schon morgen – so bleiben die Wörter hängen.");
     save();
   }
   function pathItemLabel(l, x) { return l.kana ? x.kana : displayText(x, S.script === "furigana" ? "kanji" : S.script); }
@@ -1093,7 +1097,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
         html += '<li class="lrow" data-lstate="' + st + '"><span class="lmark" aria-hidden="true">' + (st === "done" ? "✓" : st === "open" ? "●" : "○") + '</span><span class="grow">Lektion ' + (li + 1) + ' <span class="muted">· ' + ls.length + (l.kana ? " Zeichen" : " Wörter") + "</span></span>" +
           '<button type="button" class="btn' + (st === "open" ? " primary" : "") + '" id="lesson-' + u + "-" + li + '" data-lesson="' + u + "-" + li + '"' + (st === "locked" ? " disabled" : "") + ">" + (st === "done" ? "Wiederholen" : st === "open" ? "Start" : "Gesperrt") + "</button></li>";
       });
-      html += '<li class="lrow" data-lstate="' + ts + '"><span class="lmark" aria-hidden="true">' + (ts === "passed" ? "合" : "★") + '</span><span class="grow">Einheiten-Test <span class="muted">· ' + UNIT_TEST_LEN + " Fragen, ab 80 %</span></span>" +
+      html += '<li class="lrow" data-lstate="' + ts + '"><span class="lmark" aria-hidden="true">' + (ts === "passed" ? "合" : "★") + '</span><span class="grow">Einheiten-Test <span class="muted">· ' + Math.min(UNIT_TEST_LEN, [].concat.apply([], unit.lessons).length) + " Fragen, ab 80 %</span></span>" +
         '<button type="button" class="btn' + (ts === "open" ? " primary" : "") + '" id="unitTest-' + u + '" data-unittest="' + u + '"' + (ts === "locked" ? " disabled" : "") + ">" + (ts === "passed" ? "Nochmal" : ts === "open" ? "Start" : "Gesperrt") + "</button></li></ul></li>";
     }
     html += "</ol>";
