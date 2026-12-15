@@ -22,7 +22,7 @@ Bewusst **nicht** automatisiert getestet: Schriftart-Laden von Google Fonts, rei
 ## Pyramide
 
 - **68 Unit-Tests**: schnell, reine Funktionen (`toKata`, `displayText`, `buildQuiz`, `applyTestResult`, `answerWord`, `pathUnits`, `scheduleWord`, `dueItems` …)
-- **85 E2E-Tests**: echter Browser, klicken wie ein Nutzer
+- **87 E2E-Tests**: echter Browser, klicken wie ein Nutzer
 - **Manuell (vor jeder Veröffentlichung, ~5 Min.)**: siehe Checkliste unten
 
 ## Ausführen

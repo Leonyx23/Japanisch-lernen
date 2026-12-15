@@ -1108,6 +1108,22 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     await c.close(); eq([t.includes("in 3 Tagen"), t.includes("morgen")], [true, true]); eq(errs, []);
   });
 
+  results.push("E2E: Logo");
+  await test("Logo: Tab-Symbol (SVG) und Home-Bildschirm-Symbol (PNG 180 px) sind eingebunden und laden", async () => {
+    const r = await ev(async () => {
+      const ic = document.querySelector('link[rel="icon"]'), ap = document.querySelector('link[rel="apple-touch-icon"]');
+      const load = src => new Promise(res => { const i = new Image(); i.onload = () => res([i.naturalWidth, i.naturalHeight]); i.onerror = () => res(null); i.src = src; });
+      return [ic && ic.type, ic && /^data:image\/svg\+xml/.test(ic.href), !!(ic && await load(ic.href)), ap && await load(ap.href), document.querySelector('meta[name="theme-color"]') !== null];
+    });
+    eq(r, ["image/svg+xml", true, true, [180, 180], true]);
+  });
+  await test("Logo im Kopf: dekorativ, Titel bleibt Text, passt auf 360 px", async () => {
+    const { c, p, errs } = await freshPage(null, { viewport: { width: 360, height: 740 } });
+    const r = await p.evaluate(() => { const l = document.querySelector("header.top .logo"); const h = document.querySelector("header.top h1");
+      return [!!l, l && l.getAttribute("aria-hidden"), h.textContent.startsWith("日本語ステップ"), document.documentElement.scrollWidth <= innerWidth, l && l.getBoundingClientRect().width >= 40]; });
+    await c.close(); eq(r, [true, "true", true, true, true]); eq(errs, []);
+  });
+
   results.push("E2E: Robustheit");
   await test("Unvollständiger Spielstand (ohne passed/best, unlocked außerhalb) führt nicht zum Absturz", async () => {
     const c5 = await browser.newContext(); const p5 = await c5.newPage(); const errs = [];

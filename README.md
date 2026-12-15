@@ -1,3 +1,5 @@
+<img src="docs/logo.svg" alt="" width="72" height="72" align="right">
+
 # Japanisch lernen – 日本語ステップ
 
 Eine Lern-App für Japanisch in Stufen: von Hiragana und Katakana bis JLPT N1.
@@ -46,9 +48,10 @@ im ruhigen Stil gemütlicher Reparatur-Spiele:
 | Datei | Inhalt |
 |---|---|
 | `index.html` | die ganze App: Oberfläche, Logik und Daten |
-| `tests/run-tests.js` | 153 automatische Tests (Logik und echter Browser) |
+| `tests/run-tests.js` | 155 automatische Tests (Logik und echter Browser) |
 | `tests/monkey.js` | Zufalls-Klicktest: 24.000 zufällige Klicks auf Handy- und Desktop-Größe |
 | `docs/TESTPLAN.md` | was getestet wird und warum |
+| `docs/logo.svg` | das Logo: Stempel mit 歩 „Schritt“ (auch als Tab- und Home-Bildschirm-Symbol in `index.html`) |
 | `LIZENZEN.md` | Herkunft und Lizenzen der Wort- und Kanji-Daten |
 
 ## Tests laufen lassen
@@ -56,7 +59,7 @@ im ruhigen Stil gemütlicher Reparatur-Spiele:
 ```bash
 npm install
 npx playwright install chromium
-npm test               # 153 Tests
+npm test               # 155 Tests
 npm run test:zufall    # Zufalls-Klicktest
 npm run test:live      # dieselben Tests gegen die veröffentlichte Seite
 ```

@@ -17,6 +17,8 @@ Die App enthält Daten aus offenen Quellen. Wer die Daten weiterverwendet, muss 
 
 Dasselbe gilt für die Strichpfade der Kana zum Nachzeichnen (`var KANA_PATHS` in `index.html`), ebenfalls aus KanjiVG.
 
+Auch das **Logo** (roter Stempel mit 歩 „Schritt“, Rahmen mit drei Stufen – im Kopf von `index.html`, als Tab- und Home-Bildschirm-Symbol und als `docs/logo.svg`) zeichnet das Zeichen 歩 mit den Strichpfaden aus KanjiVG und steht deshalb ebenfalls unter **CC BY-SA 3.0**.
+
 **Weil KanjiVG „Share-Alike“ verlangt, steht der Datenblock `KDATA` (Strichpfade, Zerlegung, Erklärungen,
 deutsche Bedeutungen der Kanji) ebenfalls unter CC BY-SA 3.0.**
 
