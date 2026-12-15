@@ -946,6 +946,110 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     await c.close(); eq(r, [[0, N[0]], [1, N[1]]].sort()); eq(errs, []);
   });
 
+  async function playLesson(p, wrongFirst) { // Vorstellen durchklicken, dann Fragen beantworten (optional die erste falsch)
+    while (await p.$("#lessonNext")) await p.click("#lessonNext");
+    let first = true, guard = 0;
+    while (!(await p.$("#lessonDone")) && guard++ < 60) {
+      const ok = !(first && wrongFirst); first = false;
+      const k = await p.evaluate(c => window.NihongoStufen._state().lesson.queue[0].choices.findIndex(x => x.correct === c), ok);
+      await p.click("#lchoice-" + k); if (await p.$("#lessonCont")) await p.click("#lessonCont");
+    }
+  }
+  await test("Pfad-Reiter: Lektion 1 offen, Lektion 2 gesperrt, Tagesziel 0 / 30 XP", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#tab-path");
+    const r = [await p.isEnabled("#lesson-0-0"), await p.isDisabled("#lesson-0-1"), (await p.textContent("#pathXp")).includes("0 / 30")];
+    await c.close(); eq(r, [true, true, true]); eq(errs, []);
+  });
+  await test("Lektion: Vorstellen, falsche Antwort kommt wieder, 7 von 8, Lektion 2 frei, XP und Stand bleiben nach Neuladen", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#tab-path"); await p.click("#lesson-0-0");
+    const introFirst = await p.textContent("#lessonIntro");
+    await playLesson(p, true);
+    const res = await p.textContent("#lessonResult");
+    const asked = await p.evaluate(() => window.NihongoStufen._state().lesson.asked);
+    await p.click("#lessonDone");
+    const a = [await p.isEnabled("#lesson-0-1"), (await p.textContent("#pathXp")).includes("10 / 30")];
+    await p.reload(); await p.click("#tab-path");
+    const b = [await p.isEnabled("#lesson-0-1"), (await p.textContent("#pathXp")).includes("10 / 30")];
+    const boxes = await p.evaluate(() => Object.values(window.NihongoStufen._state().progress.words).sort());
+    await c.close();
+    eq([introFirst.includes("あ"), res.includes("7 von 8"), asked, a, b, boxes], [true, true, 9, [true, true], [true, true], [0, 1, 1, 1, 1, 1, 1, 1]]); eq(errs, []);
+  });
+  await test("Lektion in N5 stellt Wörter mit deutscher Bedeutung vor", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#step-n5"); await p.click("#tab-path"); await p.click("#lesson-0-0");
+    const de = await p.evaluate(() => window.NihongoStufen._state().lesson.items[0].de);
+    const r = (await p.textContent("#lessonIntro")).includes(de);
+    await playLesson(p, false); const done = !!(await p.$("#lessonDone"));
+    await c.close(); eq([r, done], [true, true]); eq(errs, []);
+  });
+  await test("Wiederholung: fälliges Wort erscheint, nach richtiger Antwort in 7 Tagen fällig, +5 XP", async () => {
+    const yest = await page.evaluate(t => window.NihongoStufen.addDays(t, -1), today);
+    const { c, p, errs } = await freshPage({ unlocked: 0, passed: {}, best: {}, words: { "k-0": 1 }, due: { "k-0": yest } });
+    await p.click("#tab-path");
+    const label = await p.textContent("#pathDue");
+    await p.click("#pathReview"); await playLesson(p, false); await p.click("#lessonDone");
+    const r = await p.evaluate(() => { const S = window.NihongoStufen._state(); return [S.progress.words["k-0"], S.progress.due["k-0"], S.progress.xp.today]; });
+    const in7 = await p.evaluate(t => window.NihongoStufen.addDays(t, 7), today);
+    const after = await p.$("#pathReview");
+    await c.close(); eq([label.includes("1 Wort fällig"), r, after], [true, [2, in7, 5], null]); eq(errs, []);
+  });
+  await test("Tagesziel wählen wird gespeichert", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#tab-path"); await p.click("#pathGoal-10"); await p.reload(); await p.click("#tab-path");
+    const r = [(await p.textContent("#pathXp")).includes("0 / 10"), await p.getAttribute("#pathGoal-10", "aria-pressed")];
+    await c.close(); eq(r, [true, "true"]); eq(errs, []);
+  });
+  await test("Reiter- oder Stufenwechsel während der Lektion verwirft sie", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#tab-path"); await p.click("#lesson-0-0"); await p.click("#tab-words"); await p.click("#tab-path");
+    const a = await p.evaluate(() => window.NihongoStufen._state().lesson);
+    await p.click("#lesson-0-0"); await p.click("#step-n5"); await p.click("#step-kana"); await p.click("#tab-path");
+    const b = await p.evaluate(() => window.NihongoStufen._state().lesson);
+    await p.click("#lesson-0-0"); await p.click("#lessonQuit");
+    const d = [await p.evaluate(() => window.NihongoStufen._state().lesson), await p.evaluate(() => window.NihongoStufen._state().progress.path)];
+    await c.close(); eq([a, b, d], [null, null, [null, {}]]); eq(errs, []);
+  });
+  await test("Ab 20 fälligen Wörtern fragt Hana vor einer neuen Lektion – beides geht", async () => {
+    const yest = await page.evaluate(t => window.NihongoStufen.addDays(t, -1), today);
+    const words = {}, due = {}; for (let i = 0; i < 20; i++) { words["k-" + (i + 40)] = 1; due["k-" + (i + 40)] = yest; }
+    const { c, p, errs } = await freshPage({ unlocked: 0, passed: {}, best: {}, words, due });
+    await p.click("#tab-path"); await p.click("#lesson-0-0");
+    const a = [!!(await p.$("#nagReview")), !!(await p.$("#nagGo"))];
+    await p.click("#nagGo"); const b = !!(await p.$("#lessonNext"));
+    await p.click("#lessonQuit"); await p.click("#lesson-0-0"); await p.click("#nagReview");
+    const k = await p.evaluate(() => window.NihongoStufen._state().lesson.kind);
+    await c.close(); eq([a, b, k], [[true, true], true, "review"]); eq(errs, []);
+  });
+  await test("Handy-Breite (390 px): Pfad und Lektion ohne horizontales Scrollen", async () => {
+    const { c, p, errs } = await freshPage(null, { viewport: { width: 390, height: 800 } });
+    const over = [];
+    for (const lv of ["kana", "n1"]) {
+      await p.click("#step-" + lv); await p.click("#tab-path");
+      if (await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) over.push(lv + "/pfad");
+      if (await p.$eval(".tabs", e => e.scrollWidth > e.clientWidth)) over.push(lv + " Reiterleiste");
+      await p.click("#lesson-0-0"); if (await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) over.push(lv + "/vorstellen");
+      while (await p.$("#lessonNext")) await p.click("#lessonNext");
+      if (await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) over.push(lv + "/frage");
+      await p.click("#lessonQuit");
+    }
+    await c.close(); eq(over, []); eq(errs, []);
+  });
+
+  await test("Kleines Handy (360 px): alle Reiter passen in die Leiste", async () => {
+    const { c, p, errs } = await freshPage(null, { viewport: { width: 360, height: 740 } });
+    await p.click("#step-n1"); const r = await p.$eval(".tabs", e => e.scrollWidth <= e.clientWidth);
+    await c.close(); eq(r, true); eq(errs, []);
+  });
+
+  await test("Zahlen-Text (Fragezähler, XP) ist lesbar groß, nicht in Strichnummer-Größe", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#tab-path"); const a = await p.$eval("#pathXp", e => parseFloat(getComputedStyle(e).fontSize));
+    await p.click("#tab-practice"); await p.click("#startQuiz"); const b = await p.$eval(".q .muted.tnum", e => parseFloat(getComputedStyle(e).fontSize));
+    await c.close(); eq([a >= 12, b >= 12], [true, true]); eq(errs, []);
+  });
+
   results.push("E2E: Robustheit");
   await test("Unvollständiger Spielstand (ohne passed/best, unlocked außerhalb) führt nicht zum Absturz", async () => {
     const c5 = await browser.newContext(); const p5 = await c5.newPage(); const errs = [];
@@ -977,7 +1081,7 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
   await test("Handy-Breite (390 px): kein horizontales Scrollen, in allen Ansichten", async () => {
     const m = await browser.newPage({ viewport: { width: 390, height: 800 } }); await m.goto(URL);
     const over = [];
-    for (const lv of ["kana", "n1"]) for (const tab of ["learn", "words", "kanji", "practice", "test"]) {
+    for (const lv of ["kana", "n1"]) for (const tab of ["learn", "words", "path", "kanji", "practice", "test"]) {
       await m.click("#step-" + lv); if (!(await m.$("#tab-" + tab))) continue; await m.click("#tab-" + tab); if (await m.$("#startQuiz")) await m.click("#startQuiz"); if (await m.$("#startWords")) { await m.click("#startWords"); await m.click("#wordReveal"); }
       if (await m.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) over.push(lv + "/" + tab);
       if (await m.$eval(".tabs", e => e.scrollWidth > e.clientWidth)) over.push(lv + "/" + tab + " (Reiterleiste abgeschnitten)");

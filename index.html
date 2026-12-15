@@ -156,7 +156,7 @@ ruby rt { font-family: var(--font-body); font-size: .32em; font-weight: 500; col
 .seg button { flex: 1; min-width: 0; background: var(--sheet); border: 0; padding: 7px 10px; font-size: .85rem; }
 .seg button + button { border-left: 1px solid var(--rule); }
 .tl-short { display: none; }
-@media (max-width: 460px) { .tabs button { padding: 8px 8px; font-size: .9rem; } .tl-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .tl-short { display: inline; } }
+@media (max-width: 460px) { .tabs button { padding: 8px 6px; font-size: .9rem; } .tl-long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } .tl-short { display: inline; } }
 .seg button[aria-pressed="true"] { background: var(--ai-soft); color: var(--ai); font-weight: 700; }
 .seg.kfilter { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: none; }
 .seg.kfilter button + button { border-left: 1px solid var(--rule); }
@@ -231,7 +231,7 @@ body.noscroll { overflow: hidden; }
 .tlive { stroke: var(--ai); stroke-width: 4.4; }
 .tdemo { stroke: var(--kc2); stroke-width: 4.4; stroke-dasharray: 1; stroke-dashoffset: 1; animation: kstroke .9s ease-out .15s forwards; }
 .tstart { fill: var(--kc2); }
-.tnum { font-size: 6.5px; font-weight: 700; fill: var(--kc2); }
+text.tnum { font-size: 6.5px; font-weight: 700; fill: var(--kc2); }
 .tmsg { min-height: 3.2em; margin: 10px 0 0; }
 .tok { margin-top: 10px; background: var(--ok-soft); border: 1px solid var(--ok); border-radius: var(--radius); padding: 10px 12px; }
 @media (prefers-reduced-motion: reduce) { .tdemo { animation: none; stroke-dashoffset: 0; } }
@@ -256,6 +256,26 @@ body.noscroll { overflow: hidden; }
 .kwords .jp { font-size: 1.2rem; }
 .kwords ruby rt { font-size: .5em; }
 .ksrc { font-size: .72rem; margin-top: 14px; }
+@media (max-width: 400px) { .tabs { padding: 12px 8px 0; } .tabs button { padding: 8px 4px; font-size: .85rem; } }
+.pathhead { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; margin-bottom: 12px; }
+.pathxp { flex: 1 1 180px; display: flex; flex-direction: column; gap: 6px; }
+.seg.pathgoal { flex: 0 1 220px; }
+.pathdue { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+.units { list-style: none; margin: 8px 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.unit { position: relative; border: 1px solid var(--rule); border-radius: var(--radius); background: var(--sheet); padding: 10px 12px; }
+.unit[data-ustate="current"] { border-color: var(--ai); box-shadow: inset 0 0 0 1px var(--ai); }
+.unit[data-ustate="locked"] { opacity: .7; }
+.unit .uhead { margin: 0 44px 6px 0; overflow-wrap: anywhere; }
+.unit ul { list-style: none; margin: 0; padding: 0; }
+.lrow { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px dashed var(--rule); }
+.lrow .btn { min-width: 100px; padding: 8px 10px; }
+.ulocked { margin: 0; }
+.lmark { width: 1.4em; text-align: center; color: var(--ink-soft); }
+.lrow[data-lstate="done"] .lmark, .lrow[data-lstate="passed"] .lmark { color: var(--ok); }
+.lrow[data-lstate="open"] .lmark { color: var(--ai); }
+.card.intro { cursor: default; }
+.card.intro .back { margin-top: 12px; }
+.xpgain { margin: 0; font-weight: 700; color: var(--ai); }
 .info { background: var(--ai-soft); border-radius: var(--radius); padding: 12px 14px; font-size: .9rem; }
 footer { color: var(--ink-soft); font-size: .78rem; }
 @media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
@@ -609,7 +629,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     var pr = d && normalizeProgress(d.progress);
     if (!pr) { S.backupMsg = "Dieser Code lässt sich nicht lesen – prüfe, ob er vollständig kopiert wurde. Dein Fortschritt bleibt unverändert."; return false; }
     S.progress = pr; if (SCRIPTS.some(function (x) { return x.id === d.script; })) S.script = d.script;
-    S.quiz = null; S.round = null; S.backupMsg = "Fortschritt geladen.";
+    S.quiz = null; S.round = null; S.lesson = null; S.backupMsg = "Fortschritt geladen.";
     save(); return true;
   }
   function renderBackup() {
@@ -977,7 +997,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
 
   function renderPanel() {
     var l = currentLevel(), idx = levelIndex(l.id), st = levelState(S.progress, idx);
-    var tabs = [["learn", l.kana ? "Zeichen" : "Karten"], ["words", "Wörter"]].concat(l.kana ? [] : [["kanji", "Kanji"]]).concat([["practice", "Üben"], ["test", '<span class="tl-long">' + (st === "locked" ? "Einstufungstest" : "Aufstiegstest") + '</span><span class="tl-short" aria-hidden="true">Test</span>']]);
+    var tabs = [["learn", l.kana ? "Zeichen" : "Karten"], ["words", "Wörter"], ["path", "Pfad"]].concat(l.kana ? [] : [["kanji", "Kanji"]]).concat([["practice", "Üben"], ["test", '<span class="tl-long">' + (st === "locked" ? "Einstufungstest" : "Aufstiegstest") + '</span><span class="tl-short" aria-hidden="true">Test</span>']]);
     var html = '<div class="panel-head"><h2>' + l.label + " · " + l.name + "</h2><p>" + l.desc + " · " + l.items.length + (l.kana ? " Zeichen" : " Wörter") + "</p></div>";
     html += '<div class="tabs" role="tablist">' + tabs.map(function (t) {
       return '<button type="button" role="tab" id="tab-' + t[0] + '" data-tab="' + t[0] + '" aria-selected="' + (S.tab === t[0]) + '">' + t[1] + "</button>";
@@ -989,9 +1009,132 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     if (S.tab === "learn") html += learnHTML(l);
     else if (S.tab === "words") html += wordsHTML(l);
     else if (S.tab === "kanji") html += kanjiTabHTML(l);
+    else if (S.tab === "path") html += S.lesson && S.lesson.level === l.id ? lessonHTML(l) : pathHTML(l);
     else html += quizHTML(l, st);
     html += "</div>";
     $("panel").innerHTML = html;
+  }
+
+  // ---------- Lernpfad: Ansicht und Lektionen ----------
+  // S.lesson = { level, kind: "lesson"|"review"|"unit", unit, lesson, items, intro: [item], introI, queue: [Frage], first: {id: richtig?},
+  //              asked, correct, answered, done, nag, xp }
+  function lessonQuestion(level, item, i, isTest) {
+    var type, kanaForm;
+    if (level.kana) {
+      kanaForm = isTest ? (i % 2 ? "katakana" : "hiragana") : (S.script === "katakana" ? "katakana" : "hiragana");
+      type = (isTest ? i % 3 === 2 : i % 2 === 1) ? "kana-reverse" : "kana-read";
+    } else type = i % 2 ? "reverse" : "meaning";
+    return makeQuestion(level, item, type, S.script, rng, kanaForm);
+  }
+  function startLesson(kind, unitIdx, lessonIdx, skipNag) {
+    var l = currentLevel(), units = pathUnits(l.id), items;
+    if (kind === "review") items = dueItems(S.progress, l.id, dayStr(0)).slice(0, REVIEW_LEN);
+    else if (kind === "unit") items = shuffle([].concat.apply([], units[unitIdx].lessons), rng).slice(0, UNIT_TEST_LEN);
+    else items = units[unitIdx].lessons[lessonIdx];
+    S.lesson = { level: l.id, kind: kind, unit: unitIdx, lesson: lessonIdx, items: items, introI: 0, asked: 0, correct: 0, answered: null, done: false, first: {},
+      intro: kind === "lesson" ? items.filter(function (x) { return !(x.id in S.progress.words); }) : [],
+      nag: kind === "lesson" && !skipNag && dueItems(S.progress, l.id, dayStr(0)).length >= REVIEW_NAG,
+      queue: shuffle(items, rng).map(function (x, i) { return lessonQuestion(l, x, i, kind === "unit"); }) };
+  }
+  function lessonAnswer(k) {
+    var ls = S.lesson, q = ls.queue[0], ok = q.choices[k].correct, today = dayStr(0);
+    ls.answered = k; ls.asked++;
+    if (!(q.item.id in ls.first)) { ls.first[q.item.id] = ok; if (ok) ls.correct++; S.progress = scheduleWord(S.progress, q.item.id, ok, today); }
+    touchDay(); save();
+    if (ls.kind === "unit") lessonContinue(); // Einheiten-Test: keine Rückmeldung bis zum Ende
+  }
+  function lessonContinue() {
+    var ls = S.lesson, q = ls.queue.shift(), l = currentLevel();
+    if (ls.kind !== "unit" && !q.choices[ls.answered].correct) ls.queue.push(lessonQuestion(l, q.item, ls.asked, false)); // falsch → kommt später nochmal
+    ls.answered = null;
+    if (!ls.queue.length) finishLessonRun();
+  }
+  function finishLessonRun() {
+    var ls = S.lesson, today = dayStr(0), before = (S.progress.xp.day === today ? S.progress.xp.today : 0), xp = 0;
+    ls.done = true;
+    if (ls.kind === "lesson") { S.progress = finishLesson(S.progress, ls.level, ls.unit, ls.lesson); xp = XP_LESSON; }
+    else if (ls.kind === "review") xp = XP_REVIEW;
+    else {
+      var wasPassed = !!S.progress.passed[ls.level];
+      ls.passed = passed(ls.correct, ls.items.length);
+      S.progress = applyUnitTest(S.progress, ls.level, ls.unit, ls.correct, ls.items.length);
+      if (ls.passed) xp = XP_UNIT;
+      ls.levelDone = ls.passed && !wasPassed && !!S.progress.passed[ls.level];
+    }
+    if (xp) S.progress = addXp(S.progress, xp, today);
+    ls.xp = xp;
+    var goal = S.progress.goal, now = S.progress.xp.today;
+    if (ls.levelDone) { var nx = LEVELS[levelIndex(ls.level) + 1]; teamSay("mochi", "cheer", "合格! Du hast den ganzen Pfad geschafft – " + (nx ? "Stufe " + nx.label + " ist frei!" : "die höchste Stufe ist bestanden!")); }
+    else if (before < goal && now >= goal) teamSay("mochi", "cheer", "Tagesziel geschafft: " + now + " XP! Morgen wieder? Ich zähle mit.");
+    else if (ls.kind === "unit") teamSay("mochi", ls.passed ? "cheer" : "soft", ls.passed ? "合格! Die nächste Einheit ist frei." : "Noch nicht ganz – geh die Lektionen der Einheit nochmal durch, dann klappt es.");
+    else teamSay("hana", "happy", ls.kind === "review" ? "Wiederholung erledigt. Was du heute gewusst hast, kommt erst in ein paar Tagen wieder." : "Lektion geschafft! Die neuen Wörter kommen morgen zur Wiederholung zurück – so bleiben sie hängen.");
+    save();
+  }
+  function pathItemLabel(l, x) { return l.kana ? x.kana : displayText(x, S.script === "furigana" ? "kanji" : S.script); }
+  function pathHTML(l) {
+    var today = dayStr(0), xp = S.progress.xp, now = xp.day === today ? xp.today : 0, goal = S.progress.goal;
+    var due = dueItems(S.progress, l.id, today).length, units = pathUnits(l.id), s = pathState(S.progress, l.id);
+    var cur = Math.min(s.u, units.length - 1), sh = S.pathShow && S.pathShow.level === l.id ? S.pathShow : { level: l.id, before: 2, after: 3 };
+    var from = Math.max(0, cur - sh.before), to = Math.min(units.length - 1, cur + sh.after);
+    var html = '<div class="pathhead"><div class="pathxp"><span id="pathXp" class="tnum"><b>Heute ' + now + " / " + goal + ' XP</b></span><div class="bar"><i style="width:' + Math.min(100, now / goal * 100) + '%"></i></div></div>' +
+      '<div class="seg pathgoal" role="group" aria-label="Tagesziel">' + GOALS.map(function (g) { return '<button type="button" id="pathGoal-' + g + '" data-goal="' + g + '" aria-pressed="' + (goal === g) + '">' + g + " XP</button>"; }).join("") + "</div></div>";
+    html += due ? '<div class="info pathdue"><span id="pathDue" class="grow">⟳ <b>' + due + (due === 1 ? " Wort" : " Wörter") + " fällig</b> zur Wiederholung</span>" + '<button type="button" class="btn primary" id="pathReview">Wiederholen</button></div>'
+      : '<p class="muted" id="pathDue">Keine Wiederholung fällig. Gelernte Wörter kommen nach 1, 3, 7, 14 und 30 Tagen zurück.</p>';
+    if (from > 0) html += '<button type="button" class="tlink" id="pathMoreBefore">Frühere Einheiten zeigen (' + from + ")</button>";
+    html += '<ol class="units">';
+    for (var u = from; u <= to; u++) {
+      var unit = units[u], ts = unitTestStatus(S.progress, l.id, u), preview = unit.lessons[0].slice(0, 3).map(function (x) { return pathItemLabel(l, x); }).join(" · ");
+      html += '<li class="unit" data-ustate="' + (ts === "passed" ? "passed" : u === cur ? "current" : u < cur ? "passed" : "locked") + '">' + (ts === "passed" ? '<span class="hanko" aria-hidden="true">合格</span>' : "") +
+        '<p class="uhead"><b>Einheit ' + (u + 1) + '</b> <span class="muted jp">' + esc(preview) + " …</span></p>";
+      if (u > cur && lessonStatus(S.progress, l.id, u, 0) === "locked") { html += '<p class="muted ulocked">' + unit.lessons.length + " Lektionen und Einheiten-Test · gesperrt</p></li>"; continue; }
+      html += "<ul>";
+      unit.lessons.forEach(function (ls, li) {
+        var st = lessonStatus(S.progress, l.id, u, li);
+        html += '<li class="lrow" data-lstate="' + st + '"><span class="lmark" aria-hidden="true">' + (st === "done" ? "✓" : st === "open" ? "●" : "○") + '</span><span class="grow">Lektion ' + (li + 1) + ' <span class="muted">· ' + ls.length + (l.kana ? " Zeichen" : " Wörter") + "</span></span>" +
+          '<button type="button" class="btn' + (st === "open" ? " primary" : "") + '" id="lesson-' + u + "-" + li + '" data-lesson="' + u + "-" + li + '"' + (st === "locked" ? " disabled" : "") + ">" + (st === "done" ? "Wiederholen" : st === "open" ? "Start" : "Gesperrt") + "</button></li>";
+      });
+      html += '<li class="lrow" data-lstate="' + ts + '"><span class="lmark" aria-hidden="true">' + (ts === "passed" ? "合" : "★") + '</span><span class="grow">Einheiten-Test <span class="muted">· ' + UNIT_TEST_LEN + " Fragen, ab 80 %</span></span>" +
+        '<button type="button" class="btn' + (ts === "open" ? " primary" : "") + '" id="unitTest-' + u + '" data-unittest="' + u + '"' + (ts === "locked" ? " disabled" : "") + ">" + (ts === "passed" ? "Nochmal" : ts === "open" ? "Start" : "Gesperrt") + "</button></li></ul></li>";
+    }
+    html += "</ol>";
+    if (to < units.length - 1) html += '<button type="button" class="tlink" id="pathMoreAfter">Weitere Einheiten zeigen (' + (units.length - 1 - to) + ")</button>";
+    return html;
+  }
+  function lessonHTML(l) {
+    var ls = S.lesson, title = ls.kind === "review" ? "Wiederholung" : ls.kind === "unit" ? "Einheiten-Test " + (ls.unit + 1) : "Einheit " + (ls.unit + 1) + " · Lektion " + (ls.lesson + 1);
+    var head = '<div class="row" style="margin:0 0 8px"><b class="grow">' + title + "</b>" + (ls.done ? "" : '<button type="button" class="btn" id="lessonQuit">Abbrechen</button>') + "</div>";
+    if (ls.nag) return head + '<div class="info"><p style="margin:0 0 10px"><b>Hana:</b> Du hast ' + dueItems(S.progress, l.id, dayStr(0)).length + " Wörter zur Wiederholung offen. Erst wiederholen? Was du schon gelernt hast, sitzt dann besser – und neue Wörter haben Platz.</p>" +
+      '<div class="row" style="margin:0"><button type="button" class="btn primary" id="nagReview">Erst wiederholen</button><button type="button" class="btn" id="nagGo">Trotzdem neue Lektion</button></div></div>';
+    if (ls.done) {
+      var res = ls.kind === "unit"
+        ? '<div class="stamp' + (ls.passed ? "" : " fail") + '" aria-hidden="true">' + (ls.passed ? "合格" : "不合格") + '</div><div class="score tnum">' + ls.correct + " / " + ls.items.length + " · " + Math.round(ls.correct / ls.items.length * 100) + " %</div><p style=\"margin:0\">" + (ls.passed ? "Bestanden! " + (ls.levelDone ? "Damit ist die ganze Stufe geschafft." : "Die nächste Einheit ist frei.") : "Noch nicht bestanden – du brauchst mindestens " + Math.ceil(ls.items.length * PASS_RATE) + " richtige Antworten.") + "</p>"
+        : '<div class="score tnum">' + ls.correct + " von " + ls.items.length + " beim ersten Versuch</div>";
+      return head + '<div class="result" id="lessonResult">' + res + (ls.xp ? '<p class="xpgain tnum">+' + ls.xp + " XP</p>" : "") +
+        '<div class="row"><button type="button" class="btn primary" id="lessonDone">Weiter im Pfad</button></div></div>';
+    }
+    var total = ls.items.length + ls.intro.length, step = Math.min(ls.introI, ls.intro.length) + Object.keys(ls.first).length;
+    head += '<div class="bar" style="margin-bottom:12px"><i style="width:' + (step / total * 100) + '%"></i></div>';
+    if (ls.introI < ls.intro.length) {
+      var it = ls.intro[ls.introI];
+      var rows = l.kana ? [["Hiragana", it.kana, 1], ["Katakana", toKata(it.kana), 1], ["Rōmaji", it.romaji, 0]]
+        : [["Lesung", it.kana, 1], ["Rōmaji", it.romaji, 0], ["Deutsch", it.de, 0]];
+      return head + '<p class="label">Neu · ' + (ls.introI + 1) + " von " + ls.intro.length + '</p><div class="cardwrap"><div class="card intro" id="lessonIntro"><div><div class="big' + (S.script === "romaji" ? " romaji" : "") + '">' +
+        (l.kana ? esc(S.script === "katakana" ? toKata(it.kana) : S.script === "romaji" ? it.romaji : it.kana) : displayHTML(it, S.script)) + '</div><div class="back"><dl>' +
+        rows.map(function (r) { return "<dt>" + r[0] + '</dt><dd class="' + (r[2] ? "jp" : "") + '">' + esc(r[1]) + "</dd>"; }).join("") + "</dl></div></div></div>" + sayBtn(it.kana, "sayIntro", true) + "</div>" +
+        '<div class="row"><span class="grow"></span><button type="button" class="btn primary" id="lessonNext">' + (ls.introI + 1 < ls.intro.length ? "Weiter →" : "Los geht’s →") + "</button></div>";
+    }
+    var q = ls.queue[0], test = ls.kind === "unit";
+    var html = head + '<div class="q"><div class="prompt-type">' + TYPE_LABEL[q.type] + '</div><div class="prompt' + (q.promptJP ? "" : " de") + '">' + esc(q.prompt) + "</div>" +
+      '<div class="choices">' + q.choices.map(function (c, k) {
+        var r = ""; if (ls.answered !== null) { if (c.correct) r = "right"; else if (k === ls.answered) r = "wrong"; }
+        return '<button type="button" class="choice' + (q.choiceJP ? " jp-c" : "") + '" id="lchoice-' + k + '" data-lk="' + k + '"' + (r ? ' data-res="' + r + '"' : "") + (ls.answered !== null ? " disabled" : "") + ">" + esc(c.text) + "</button>";
+      }).join("") + "</div>";
+    if (ls.answered !== null && !test) {
+      var ok = q.choices[ls.answered].correct;
+      html += '<div class="feedback ' + (ok ? "right" : "wrong") + '">' + (ok ? "Richtig!" : "Leider falsch – kommt gleich nochmal.") + ' <span class="muted" style="font-weight:400">' + esc(itemSummary(q.item)) + "</span> " + sayBtn(q.item.kana, "sayLesson") + "</div>" +
+        '<div class="row" style="margin:0"><button type="button" class="btn primary" id="lessonCont">Weiter</button></div>';
+    }
+    return html + "</div>";
   }
 
   function cardItems(l) {
@@ -1497,7 +1640,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     var l = currentLevel();
     if (t.dataset.script) { S.script = t.dataset.script; if (S.quiz && !S.quiz.isTest) S.quiz = null; save(); render(); return; }
     if (t.dataset.level) {
-      S.wlQuery = ""; S.wlLimit = WL_PAGE; S.level = t.dataset.level; S.card = 0; S.flipped = false; S.order = null; S.quiz = null;
+      S.wlQuery = ""; S.wlLimit = WL_PAGE; S.level = t.dataset.level; S.card = 0; S.flipped = false; S.order = null; S.quiz = null; S.lesson = null; S.pathShow = null;
       var locked = levelState(S.progress, levelIndex(S.level)) === "locked"; S.tab = locked ? "test" : "learn";
       if (locked) teamSay("neji", "think", "Diese Stufe ist noch gesperrt. Kannst du sie schon? Dann mach direkt den Einstufungstest – ab 80 % ist sie frei.");
       else kuroSay(currentLevel());
@@ -1507,8 +1650,13 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     if (t.dataset.dir) { S.wordDir = t.dataset.dir; save(); render(); return; }
     if (t.dataset.tab) {
       if (S.quiz && S.quiz.isTest && !S.quiz.done && t.dataset.tab !== "test") S.quiz = null; // Test abbrechen, sonst könnte man nachschlagen
+      if (t.dataset.tab !== "path") S.lesson = null; // Lektion abbrechen, wenn man den Pfad verlässt
       S.tab = t.dataset.tab; if (S.quiz && S.quiz.done) S.quiz = null; render(); return;
     }
+    if (t.dataset.lk !== undefined) { if (S.lesson && S.lesson.answered === null && !S.lesson.done) { lessonAnswer(+t.dataset.lk); render(); } return; }
+    if (t.dataset.goal) { S.progress.goal = +t.dataset.goal; save(); render(); return; }
+    if (t.dataset.lesson) { var lp = t.dataset.lesson.split("-"); startLesson("lesson", +lp[0], +lp[1]); render(); return; }
+    if (t.dataset.unittest) { startLesson("unit", +t.dataset.unittest); render(); return; }
     switch (t.id) {
       case "card": S.flipped = !S.flipped; break;
       case "nextCard": S.card = (S.card + 1) % cardItems(l).length; S.flipped = false; break;
@@ -1525,10 +1673,19 @@ footer { color: var(--ink-soft); font-size: .78rem; }
         if (S.round.done) teamSay("hana", "happy", "Runde geschafft: " + S.round.firstTry + " von " + S.round.total + " beim ersten Versuch. Starte morgen noch eine Runde – nach einer Nacht Schlaf sitzen die Wörter viel besser.");
         save(); break;
       case "nextQ": advance(); break;
+      case "lessonNext": S.lesson.introI++; break;
+      case "lessonCont": lessonContinue(); break;
+      case "lessonQuit": case "lessonDone": S.lesson = null; break;
+      case "nagGo": S.lesson.nag = false; break;
+      case "nagReview": startLesson("review"); break;
+      case "pathReview": startLesson("review"); break;
+      case "pathMoreBefore": case "pathMoreAfter":
+        var ps = S.pathShow && S.pathShow.level === l.id ? S.pathShow : { level: l.id, before: 2, after: 3 };
+        if (t.id === "pathMoreBefore") ps.before += 5; else ps.after += 5; S.pathShow = ps; break;
       case "goNext": S.level = LEVELS[levelIndex(l.id) + 1].id; S.tab = "learn"; S.quiz = null; S.card = 0; S.order = null; S.flipped = false; S.wlQuery = ""; S.wlLimit = WL_PAGE; save(); break;
       case "resetBtn": S.confirmReset = true; break;
       case "confirmNo": S.confirmReset = false; break;
-      case "confirmYes": S.progress = freshProgress(); S.level = "kana"; S.tab = "learn"; S.quiz = null; S.round = null; S.card = 0; S.order = null; S.flipped = false; S.wlQuery = ""; S.confirmReset = false; save(); break;
+      case "confirmYes": S.progress = freshProgress(); S.level = "kana"; S.tab = "learn"; S.quiz = null; S.round = null; S.lesson = null; S.card = 0; S.order = null; S.flipped = false; S.wlQuery = ""; S.confirmReset = false; save(); break;
       default:
         if (t.dataset.k !== undefined && S.quiz && S.quiz.answered === null) {
           var q = S.quiz, k = +t.dataset.k, cur = q.qs[q.i];
