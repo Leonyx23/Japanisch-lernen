@@ -8,6 +8,7 @@
 | Vokabeldaten (~7.700 Wörter) | Fehlende Felder, doppelte Wörter, Wort in zwei Stufen, falsche Rōmaji | Unit (Datenprüfung) | Jeder Eintrag jeder Stufe + Rōmaji-Stichproben |
 | Fragen-Generator | Doppelte Antwortoptionen, keine/mehrere richtige Antworten, Synonyme als „falsche“ Antwort, zu langsam bei 2.600 Wörtern | Unit, eigenschaftsbasiert (200 Zufalls-Seeds × alle Stufen × alle Schriften) | Alle Kombinationen |
 | Bestehen & Freischalten | Stufen werden fälschlich frei oder gesperrt; Fortschritt geht verloren | Unit | Alle Grenzfälle (79 %/80 %, letzte Stufe, Einstufung, Rückstufung) |
+| Lernpfad (Einheiten, Lektionen, Wiederholung, XP) | Wort fehlt im Pfad oder steht doppelt, Lektion bleibt hängen, falsche Antwort kommt nicht wieder, Wiederholung kommt zu früh/nie, Einheit wird fälschlich frei, alter Spielstand verliert Fortschritt, Reiterleiste passt am Handy nicht | Unit + E2E | Jede Stufe vollständig aufgeteilt; Freischalt-Regeln; Intervalle 1/3/7/14/30 Tage; fällige Auswahl; XP-Tageswechsel; alte und kaputte Spielstände; Lektion, Wiederholung, Einheiten-Test (bestanden/nicht bestanden/letzte Einheit), Abbrechen, 360 und 390 px |
 | Wörter lernen (Lernkartei) | Gekonnte Wörter fallen zurück, nicht gewusste gehen zwischen tausenden neuen Wörtern unter, Runde endet nie | Unit + E2E | Fach hoch/runter, Wiederholung in der Runde, nächste Runde: schwache zuerst + mind. 2 neue |
 | Wortliste (Suche, Seiten) | Liste mit 2.600 Einträgen zu langsam, Suche findet „gakko“ nicht für gakkō, Fokus springt aus dem Suchfeld | E2E | Rōmaji ohne Längenstrich, Deutsch, Kana, leeres Ergebnis, „Weitere anzeigen“ |
 | Aussprache (Lautsprecher-Knopf) | Falsche Lesung wird vorgelesen (Kanji statt Kana), Ton verrät im Test die Lösung, Absturz ohne Sprachausgabe | E2E mit Sprachausgabe-Stub | Zeichen + Wörter, Tempo, alle Stellen mit Knopf, Geräte ohne japanische Stimme / ohne Sprachausgabe |
@@ -20,8 +21,8 @@ Bewusst **nicht** automatisiert getestet: Schriftart-Laden von Google Fonts, rei
 
 ## Pyramide
 
-- **57 Unit-Tests**: schnell, reine Funktionen (`toKata`, `displayText`, `buildQuiz`, `applyTestResult`, `answerWord` …)
-- **68 E2E-Tests**: echter Browser, klicken wie ein Nutzer
+- **67 Unit-Tests**: schnell, reine Funktionen (`toKata`, `displayText`, `buildQuiz`, `applyTestResult`, `answerWord`, `pathUnits`, `scheduleWord`, `dueItems` …)
+- **82 E2E-Tests**: echter Browser, klicken wie ein Nutzer
 - **Manuell (vor jeder Veröffentlichung, ~5 Min.)**: siehe Checkliste unten
 
 ## Ausführen
@@ -54,6 +55,10 @@ Beide beenden sich mit Code 1, wenn etwas fehlschlägt. Auf GitHub laufen sie be
 | W2 | Wort in Fach 4 | „Gewusst“ | bleibt in Fach 4 (Obergrenze) |
 | W3 | 3 schwache Wörter, Rest sicher | neue Runde | die 3 schwachen kommen zuerst |
 | W4 | 1 Wort verpasst, dann alles gewusst | Runde zu Ende | 7 von 8 „beim ersten Versuch“ |
+| P1 | neue Kana-Lektion, erste Antwort falsch | Lektion zu Ende spielen | Frage kommt wieder (9 Fragen), „7 von 8 beim ersten Versuch“, Lektion 2 frei, +10 XP, bleibt nach Neuladen |
+| P2 | Wort in Fach 1, gestern fällig | Wiederholung, richtig | Fach 2, fällig in 7 Tagen, +5 XP, nichts mehr fällig |
+| P3 | 20 Wörter fällig | neue Lektion starten | Hana fragt: „Erst wiederholen“ oder „Trotzdem neue Lektion“ – beides geht |
+| P4 | Einheiten-Test, 9 / 12 bzw. 10 / 12 | Auswertung | nicht bestanden / bestanden; letzte Einheit bestanden → ganze Stufe bestanden |
 | A1 | Wort 水, Ansicht „nur Kanji“ | Lautsprecher | gesprochen wird „みず“ auf ja-JP |
 | A2 | Tempo „Langsam“ | Lautsprecher | Sprechgeschwindigkeit 0,6, bleibt nach Neuladen |
 | A3 | Prüfung läuft | – | kein Lautsprecher sichtbar |
@@ -106,4 +111,4 @@ Beide beenden sich mit Code 1, wenn etwas fehlschlägt. Auf GitHub laufen sie be
 2. **Barrierefreiheit**: noch kein automatischer Check (z. B. axe-core) – sinnvoll als nächster E2E-Test.
 3. **Wortlisten** sind gewachsen (22–40 Wörter pro Stufe), bleiben aber eine Auswahl. Jedes neue Wort sollte einmal gegen ein Wörterbuch geprüft werden (siehe Checkliste).
 4. **Klangqualität der Aussprache** hängt von der Stimme des Geräts ab und lässt sich nicht automatisch testen. Für garantiert gleiche Aussprache überall wären aufgenommene Audiodateien nötig.
-5. **Zeitbasierte Wiederholung**: Die Lernkartei merkt sich Fächer, aber noch keine Termine („in 3 Tagen wiederholen“). Wenn das kommt, braucht es Unit-Tests für Intervalle, Mitternacht und Zeitzonen (mit fester Test-Uhr).
+5. **Zeitbasierte Wiederholung** ist da (Lernpfad): Die Logik bekommt das Datum als Parameter und ist damit ohne echte Uhr getestet (Intervalle, Monats-/Jahreswechsel, XP-Tageswechsel). Daten sind lokale Kalendertage. Noch nicht automatisch getestet: eine offene Seite, die über Mitternacht läuft, und Reisen über Zeitzonen (dann kann eine Wiederholung einen Tag früher oder später kommen).

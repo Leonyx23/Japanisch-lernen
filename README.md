@@ -12,6 +12,11 @@ oder `index.html` herunterladen und im Browser öffnen.
 - **6 Stufen:** Kana, N5, N4, N3, N2, N1 – jede mit Aufstiegstest (12 Fragen, ab 80 % ist die nächste Stufe frei)
   und Einstufungstest, falls man eine Stufe schon kann.
 - **5 Schreibweisen:** Kanji mit Furigana, nur Kanji, Hiragana, Katakana, Rōmaji.
+- **Lernpfad:** jede Stufe in Einheiten aus kurzen Lektionen (8 Wörter bzw. Zeichen) – erst vorstellen, dann abfragen;
+  falsche Antworten kommen gleich nochmal. Jede Einheit endet mit einem Einheiten-Test (ab 80 %, Stempel 合格),
+  alle Einheiten geschafft = Stufe bestanden.
+- **Wiederholung nach Plan:** gelernte Wörter kommen nach 1, 3, 7, 14 und 30 Tagen als Wiederholung zurück
+  (nicht gewusst → schon morgen). Dazu XP und ein wählbares Tagesziel (10, 30 oder 50 XP).
 - **Rund 7.700 Wörter** mit deutscher Bedeutung, Lernkartei (Leitner-Fächer) und durchsuchbarer Wortliste.
 - **Aussprache** für jedes Zeichen und jedes Wort über die Sprachausgabe des Geräts.
 - **Kanji-Bausteine:** alle 2.136 Jōyō-Kanji (plus weitere aus den Wörtern) – zerlegt in ihre Bausteine,
@@ -41,7 +46,7 @@ im ruhigen Stil gemütlicher Reparatur-Spiele:
 | Datei | Inhalt |
 |---|---|
 | `index.html` | die ganze App: Oberfläche, Logik und Daten |
-| `tests/run-tests.js` | 125 automatische Tests (Logik und echter Browser) |
+| `tests/run-tests.js` | 149 automatische Tests (Logik und echter Browser) |
 | `tests/monkey.js` | Zufalls-Klicktest: 24.000 zufällige Klicks auf Handy- und Desktop-Größe |
 | `docs/TESTPLAN.md` | was getestet wird und warum |
 | `LIZENZEN.md` | Herkunft und Lizenzen der Wort- und Kanji-Daten |
@@ -51,7 +56,7 @@ im ruhigen Stil gemütlicher Reparatur-Spiele:
 ```bash
 npm install
 npx playwright install chromium
-npm test               # 125 Tests
+npm test               # 149 Tests
 npm run test:zufall    # Zufalls-Klicktest
 npm run test:live      # dieselben Tests gegen die veröffentlichte Seite
 ```
