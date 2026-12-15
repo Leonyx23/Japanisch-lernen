@@ -929,6 +929,23 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     await k.c.close(); eq([r[0], r[1], demo], ["none", false, true]); eq(k.errs, []);
   });
 
+  results.push("E2E: Lernpfad");
+  const today = (() => { const d = new Date(); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); })();
+  async function freshPage(progress, opts) {
+    const c = await browser.newContext(opts || {}); const p = await c.newPage(); const errs = [];
+    p.on("pageerror", e => errs.push(e.message));
+    if (progress) await p.addInitScript(pr => { if (!sessionStorage.getItem("lp")) { sessionStorage.setItem("lp", 1); localStorage.setItem("nihongo-stufen-v1", JSON.stringify({ progress: pr, script: "furigana", level: "kana" })); } }, progress);
+    await p.goto(URL); return { c, p, errs };
+  }
+  await test("Wörter-Runde setzt Fälligkeitsdatum (gewusst → in 3 Tagen, nicht gewusst → morgen)", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#tab-words"); await p.click("#startWords");
+    await p.click("#wordReveal"); await p.click("#wordYes"); await p.click("#wordReveal"); await p.click("#wordNo");
+    const r = await p.evaluate(() => { const S = window.NihongoStufen._state(); return Object.keys(S.progress.words).map(id => [S.progress.words[id], S.progress.due[id]]).sort(); });
+    const N = await p.evaluate(t => [window.NihongoStufen.addDays(t, 1), window.NihongoStufen.addDays(t, 3)], today);
+    await c.close(); eq(r, [[0, N[0]], [1, N[1]]].sort()); eq(errs, []);
+  });
+
   results.push("E2E: Robustheit");
   await test("Unvollständiger Spielstand (ohne passed/best, unlocked außerhalb) führt nicht zum Absturz", async () => {
     const c5 = await browser.newContext(); const p5 = await c5.newPage(); const errs = [];

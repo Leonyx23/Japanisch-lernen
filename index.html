@@ -1520,8 +1520,8 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       case "moreWords": S.wlLimit = (S.wlLimit || WL_PAGE) + WL_PAGE; refreshWordlist(l); return;
       case "wordReveal": S.round.revealed = true; break;
       case "wordYes": case "wordNo":
-        var res = answerWord(S.round, S.progress.words, t.id === "wordYes");
-        S.round = res.round; S.progress.words = res.boxes; touchDay();
+        var wid = S.round.queue[0], res = answerWord(S.round, S.progress.words, t.id === "wordYes");
+        S.round = res.round; S.progress.words = res.boxes; setDue(S.progress, wid, res.boxes[wid], dayStr(0)); touchDay();
         if (S.round.done) teamSay("hana", "happy", "Runde geschafft: " + S.round.firstTry + " von " + S.round.total + " beim ersten Versuch. Starte morgen noch eine Runde – nach einer Nacht Schlaf sitzen die Wörter viel besser.");
         save(); break;
       case "nextQ": advance(); break;
