@@ -1050,6 +1050,32 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     await c.close(); eq([a >= 12, b >= 12], [true, true]); eq(errs, []);
   });
 
+  async function answerAll(p, ok) { let g = 0; while (!(await p.$("#lessonDone")) && g++ < 20) { const k = await p.evaluate(c => window.NihongoStufen._state().lesson.queue[0].choices.findIndex(x => x.correct === c), ok); await p.click("#lchoice-" + k); } }
+  await test("Einheiten-Test bestanden: Stempel 合格, +20 XP, nächste Einheit offen", async () => {
+    const { c, p, errs } = await freshPage({ unlocked: 0, passed: {}, best: {}, words: {}, path: { kana: { l: 4, u: 0 } } });
+    await p.click("#tab-path"); await p.click("#unitTest-0");
+    const fb = await p.evaluate(() => !!document.querySelector(".feedback")); await p.click("#lchoice-0"); const fb2 = await p.evaluate(() => !!document.querySelector(".feedback"));
+    await answerAll(p, true);
+    const res = await p.textContent("#lessonResult"); await p.click("#lessonDone");
+    const r = [fb, fb2, res.includes("合格") && !res.includes("不合格"), await p.isEnabled("#lesson-1-0"), (await p.textContent("#pathXp")).includes("20 / 30")];
+    await c.close(); eq(r, [false, false, true, true, true]); eq(errs, []);
+  });
+  await test("Einheiten-Test nicht bestanden: 不合格, nächste Einheit bleibt gesperrt", async () => {
+    const { c, p, errs } = await freshPage({ unlocked: 0, passed: {}, best: {}, words: {}, path: { kana: { l: 4, u: 0 } } });
+    await p.click("#tab-path"); await p.click("#unitTest-0"); await answerAll(p, false);
+    const res = await p.textContent("#lessonResult"); await p.click("#lessonDone");
+    const r = [res.includes("不合格"), await p.$("#lesson-1-0"), await p.evaluate(() => window.NihongoStufen._state().progress.path.kana)];
+    await c.close(); eq(r, [true, null, { l: 4, u: 0 }]); eq(errs, []);
+  });
+  await test("Letzter Einheiten-Test bestanden: ganze Stufe bestanden, nächste Stufe offen", async () => {
+    const n = await page.evaluate(() => window.NihongoStufen.pathUnits("kana").length), ls = await page.evaluate(() => window.NihongoStufen.pathUnits("kana").flatMap(u => u.lessons).length);
+    const { c, p, errs } = await freshPage({ unlocked: 0, passed: {}, best: {}, words: {}, path: { kana: { l: ls, u: n - 1 } } });
+    await p.click("#tab-path"); await p.click("#unitTest-" + (n - 1)); await answerAll(p, true);
+    const res = await p.textContent("#lessonResult"); await p.click("#lessonDone");
+    const r = [res.includes("ganze Stufe"), await p.getAttribute("#step-kana", "data-state"), await p.getAttribute("#step-n5", "data-state")];
+    await c.close(); eq(r, [true, "passed", "open"]); eq(errs, []);
+  });
+
   results.push("E2E: Robustheit");
   await test("Unvollständiger Spielstand (ohne passed/best, unlocked außerhalb) führt nicht zum Absturz", async () => {
     const c5 = await browser.newContext(); const p5 = await c5.newPage(); const errs = [];
