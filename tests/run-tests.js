@@ -1124,6 +1124,45 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     await c.close(); eq(r, [true, "true", true, true, true]); eq(errs, []);
   });
 
+  results.push("E2E: Gestaltung (unslop)");
+  await test("Gestaltung: Beschriftungen ohne Großbuchstaben-Sperrung, Schriftstärke höchstens 700", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#card"); await p.click("#tab-path"); await p.click("#lesson-0-0");
+    const r = await p.evaluate(() => { const all = [...document.querySelectorAll("body *")];
+      return [all.filter(e => getComputedStyle(e).textTransform === "uppercase" && e.textContent.trim()).map(e => e.className || e.tagName).slice(0, 5),
+              Math.max(...all.map(e => +getComputedStyle(e).fontWeight))]; });
+    await c.close(); eq(r, [[], 700]); eq(errs, []);
+  });
+  await test("Gestaltung: japanischer Text ist als Japanisch ausgezeichnet (lang=ja)", async () => {
+    const { c, p, errs } = await freshPage();
+    const chk = () => p.evaluate(() => { const bad = [], w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n; (n = w.nextNode());) { if (!/[\u3040-\u30ff\u4e00-\u9fff]/.test(n.data) || n.parentElement.closest("svg,script,style")) continue;
+        const l = n.parentElement.closest("[lang]"); if (!l || !l.lang.startsWith("ja")) bad.push(n.data.trim().slice(0, 12)); } return bad.slice(0, 6); });
+    const a = await chk(); await p.click("#step-n5"); await p.click("#tab-words"); const b = await chk();
+    await p.click("#tab-practice"); await p.click("#startQuiz"); await p.click("#choice-0"); const d = await chk();
+    await c.close(); eq([a, b, d], [[], [], []]); eq(errs, []);
+  });
+  await test("Gestaltung: keine Textzeichen als Symbole im Pfad und beim Nachzeichnen", async () => {
+    const { c, p, errs } = await freshPage({ unlocked: 0, passed: {}, best: {}, words: { "k-0": 1 }, due: { "k-0": "2020-01-01" }, path: { kana: { l: 5, u: 1 } } });
+    await p.click("#tab-path"); const a = await p.textContent("#panel"); await p.click("#tab-learn"); const b = await p.textContent("#panel");
+    await c.close(); eq([...(a + b)].filter(ch => "✎⟳★●○✓".includes(ch)), []); eq(errs, []);
+  });
+  await test("Gestaltung: Rückmeldungen der Oberfläche ohne Ausrufezeichen", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#tab-practice"); await p.click("#startQuiz");
+    const k = await p.evaluate(() => { const q = window.NihongoStufen._state().quiz; return q.qs[q.i].choices.findIndex(x => x.correct); });
+    await p.click("#choice-" + k); const fb = await p.textContent(".feedback");
+    await p.click("#tab-test"); await p.click("#startQuiz"); for (let i = 0; i < 12; i++) { const j = await p.evaluate(() => { const q = window.NihongoStufen._state().quiz; return q.qs[q.i].choices.findIndex(x => x.correct); }); await p.click("#choice-" + j); } const res = await p.textContent("#resultMsg").catch(() => "");
+    await c.close(); eq([fb.startsWith("Richtig"), fb.includes("!"), res.includes("!")], [true, false, false]); eq(errs, []);
+  });
+  await test("Gestaltung: Bedienelemente mit 8-px-Ecken, Schreibweise am Desktop in einer Reihe, Knöpfe neben dem Titel", async () => {
+    const { c, p, errs } = await freshPage(null, { viewport: { width: 1280, height: 900 } });
+    const r = await p.evaluate(() => { const tops = [...document.querySelectorAll(".scripts button")].map(b => b.offsetTop);
+      const h = document.querySelector(".brand").getBoundingClientRect(), a = document.querySelector(".top-actions").getBoundingClientRect();
+      return [getComputedStyle(document.querySelector(".scripts button")).borderRadius, getComputedStyle(document.querySelector("#backupBtn")).borderRadius, new Set(tops).size, a.top < h.bottom]; });
+    await c.close(); eq(r, ["8px", "8px", 1, true]); eq(errs, []);
+  });
+
   results.push("E2E: Robustheit");
   await test("Unvollständiger Spielstand (ohne passed/best, unlocked außerhalb) führt nicht zum Absturz", async () => {
     const c5 = await browser.newContext(); const p5 = await c5.newPage(); const errs = [];

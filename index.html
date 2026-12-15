@@ -61,8 +61,8 @@ header.top { display: flex; align-items: end; justify-content: space-between; ga
 .brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .brand .logo { flex: 0 0 auto; width: 64px; height: 64px; }
 @media (max-width: 400px) { .brand { gap: 10px; } .brand .logo { width: 52px; height: 52px; } }
-header.top h1 { margin: 0; font-family: var(--font-jp-display); font-weight: 800; font-size: 2rem; line-height: 1.1; letter-spacing: .02em; }
-header.top h1 small { display: block; font-family: var(--font-body); font-size: .8rem; font-weight: 500; color: var(--ink-soft); letter-spacing: .08em; text-transform: uppercase; margin-top: 4px; }
+header.top h1 { margin: 0; font-family: var(--font-jp-display); font-weight: 700; font-size: 2rem; line-height: 1.1; letter-spacing: .02em; }
+header.top h1 small { display: block; font-family: var(--font-body); font-size: .8rem; font-weight: 500; color: var(--ink-soft); letter-spacing: 0; margin-top: 4px; }
 .team { display: flex; gap: 14px; align-items: flex-start; }
 .tplate { flex: 0 0 auto; width: 76px; height: 76px; border-radius: 50%; background: var(--plate); border: 1px solid var(--rule); overflow: hidden; display: block; }
 .tplate svg { width: 100%; height: 100%; display: block; }
@@ -83,23 +83,27 @@ header.top h1 small { display: block; font-family: var(--font-body); font-size: 
 @media (prefers-reduced-motion: reduce) { .team.new .tplate { animation: none; } }
 @media (max-width: 480px) { .tplate { width: 60px; height: 60px; } .team { gap: 12px; } }
 .top-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (min-width: 720px) { .top-actions { flex-direction: column; align-items: flex-end; gap: 4px; } }
+:lang(ja) { line-break: strict; font-style: normal; }
+.ico { width: 16px; height: 16px; flex: 0 0 auto; vertical-align: -3px; }
 .confirm.backup { background: var(--sheet); border-color: var(--rule); flex-direction: column; align-items: stretch; }
 .backup textarea { width: 100%; font: .78rem/1.4 ui-monospace, "SFMono-Regular", Consolas, monospace; color: var(--ink); background: var(--paper); border: 1px solid var(--rule); border-radius: 8px; padding: 8px; resize: vertical; }
-.reset { background: none; border: 1px solid var(--rule); border-radius: 999px; padding: 4px 12px; font-size: .8rem; color: var(--ink-soft); }
+.reset { background: none; border: 1px solid var(--rule); border-radius: 8px; padding: 4px 12px; font-size: .8rem; color: var(--ink-soft); }
 
-.label { font-size: .72rem; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-soft); font-weight: 700; margin: 0 0 8px; }
+.label { font-size: .85rem; letter-spacing: 0; color: var(--ink-soft); font-weight: 600; margin: 0 0 8px; }
 
 .scripts { display: flex; flex-wrap: wrap; gap: 6px; }
-.scripts button { border: 1px solid var(--rule); background: var(--sheet); border-radius: 999px; padding: 6px 14px; display: flex; gap: 8px; align-items: baseline; }
+.scripts button { border: 1px solid var(--rule); background: var(--sheet); border-radius: 8px; padding: 6px 14px; display: flex; gap: 8px; align-items: baseline; }
 .scripts button .jp { font-size: 1.05rem; }
 .scripts button .de { font-size: .75rem; color: var(--ink-soft); }
 .scripts button[aria-pressed="true"] { background: var(--ai); border-color: var(--ai); color: var(--sheet); }
 .scripts button[aria-pressed="true"] .de { color: var(--sheet); opacity: .85; }
+@media (min-width: 720px) { .scripts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); } .scripts button { flex-direction: column; align-items: center; gap: 0; padding: 6px 8px; } }
 
 .ladder { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 620px) { .ladder { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 .step { position: relative; text-align: left; background: var(--sheet); border: 1px solid var(--rule); border-radius: var(--radius); padding: 10px 10px 12px; display: flex; flex-direction: column; gap: 2px; min-height: 92px; }
-.step .lv { font-family: var(--font-jp-display); font-weight: 800; font-size: 1.35rem; line-height: 1.1; }
+.step .lv { font-family: var(--font-body); font-weight: 700; font-size: 1.35rem; line-height: 1.1; }
 .step .nm { font-size: .74rem; color: var(--ink-soft); }
 .step .st { margin-top: auto; font-size: .72rem; font-weight: 700; }
 .step[data-state="locked"] { opacity: .62; }
@@ -107,7 +111,7 @@ header.top h1 small { display: block; font-family: var(--font-body); font-size: 
 .step[data-state="open"] .st { color: var(--ai); }
 .step[data-state="passed"] .st { color: var(--ok); }
 .step[aria-current="true"] { border-color: var(--ai); box-shadow: inset 0 0 0 1px var(--ai); opacity: 1; }
-.hanko { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: 2px solid var(--shu); color: var(--shu); border-radius: 50%; display: grid; place-items: center; font-family: var(--font-jp-display); font-weight: 800; font-size: .72rem; transform: rotate(-12deg); }
+.hanko { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: 2px solid var(--shu); color: var(--shu); border-radius: 50%; display: grid; place-items: center; font-family: var(--font-jp-display); font-weight: 700; font-size: .72rem; transform: rotate(-12deg); }
 
 .panel { background: var(--sheet); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; }
 .panel-head { padding: 16px 18px 0; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
@@ -120,12 +124,12 @@ header.top h1 small { display: block; font-family: var(--font-body); font-size: 
 
 .card { border: 1px dashed var(--rule); border-radius: var(--radius); min-height: 220px; display: grid; place-items: center; text-align: center; padding: 20px; background:
   linear-gradient(var(--rule) 1px, transparent 1px) 0 0 / 100% 2.4rem; background-color: var(--sheet); width: 100%; }
-.card .big { font-family: var(--font-jp-display); font-weight: 800; font-size: clamp(2.2rem, 9vw, 3.4rem); line-height: 1.35; word-break: break-word; }
+.card .big { font-family: var(--font-jp-display); font-weight: 700; font-size: clamp(2.2rem, 9vw, 3.4rem); line-height: 1.35; word-break: break-word; }
 .card .big.romaji { font-family: var(--font-body); font-weight: 700; font-size: clamp(1.6rem, 6vw, 2.4rem); }
 .card .hint { color: var(--ink-soft); font-size: .8rem; margin-top: 6px; }
 ruby rt { font-family: var(--font-body); font-size: .32em; font-weight: 500; color: var(--ink-soft); letter-spacing: .05em; }
 .back dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 0; text-align: left; }
-.back dt { color: var(--ink-soft); font-size: .78rem; text-transform: uppercase; letter-spacing: .08em; align-self: center; }
+.back dt { color: var(--ink-soft); font-size: .85rem; align-self: center; }
 .back dd { margin: 0; font-size: 1.15rem; }
 .back dd.jp { font-size: 1.5rem; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 14px; }
@@ -138,7 +142,7 @@ ruby rt { font-family: var(--font-body); font-size: .32em; font-weight: 500; col
 
 .q { display: flex; flex-direction: column; gap: 12px; }
 .q .prompt-type { font-size: .78rem; color: var(--ink-soft); }
-.q .prompt { font-size: clamp(1.8rem, 7vw, 2.8rem); font-family: var(--font-jp-display); font-weight: 800; line-height: 1.35; text-align: center; padding: 18px 8px; border-radius: var(--radius); background: var(--paper); word-break: break-word; }
+.q .prompt { font-size: clamp(1.8rem, 7vw, 2.8rem); font-family: var(--font-jp-display); font-weight: 700; line-height: 1.35; text-align: center; padding: 18px 8px; border-radius: var(--radius); background: var(--paper); word-break: break-word; }
 .q .prompt.de { font-family: var(--font-body); font-size: clamp(1.25rem, 5vw, 1.6rem); font-weight: 700; }
 .choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 @media (max-width: 460px) { .choices { grid-template-columns: minmax(0, 1fr); } }
@@ -154,7 +158,7 @@ ruby rt { font-family: var(--font-body); font-size: .32em; font-weight: 500; col
 .feedback.right { color: var(--ok); } .feedback.wrong { color: var(--bad); }
 
 .result { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 10px 0; }
-.result .stamp { width: 110px; height: 110px; border: 4px solid var(--shu); border-radius: 50%; color: var(--shu); display: grid; place-items: center; font-family: var(--font-jp-display); font-weight: 800; font-size: 1.9rem; transform: rotate(-10deg); }
+.result .stamp { width: 110px; height: 110px; border: 4px solid var(--shu); border-radius: 50%; color: var(--shu); display: grid; place-items: center; font-family: var(--font-jp-display); font-weight: 700; font-size: 1.9rem; transform: rotate(-10deg); }
 .result .stamp.fail { border-color: var(--ink-soft); color: var(--ink-soft); }
 .result .score { font-size: 1.4rem; font-weight: 700; }
 .mistakes { text-align: left; width: 100%; border-top: 1px solid var(--rule); padding-top: 10px; }
@@ -214,7 +218,7 @@ body.noscroll { overflow: hidden; }
 .ksvg .k0 { stroke: var(--ink-soft); } .ksvg .k1 { stroke: var(--kc1); } .ksvg .k2 { stroke: var(--kc2); } .ksvg .k3 { stroke: var(--kc3); } .ksvg .k4 { stroke: var(--kc4); }
 .ksvg .dim { opacity: .15; } .ksvg .on { stroke-width: 5; }
 .kmeta { display: flex; flex-direction: column; gap: 4px; min-width: 0; flex: 1; align-items: flex-start; }
-.kbig { font-size: 2.6rem; font-weight: 800; line-height: 1; }
+.kbig { font-size: 2.6rem; font-weight: 700; line-height: 1; }
 .kmean { font-size: 1.15rem; font-weight: 700; hyphens: auto; }
 .kread { display: flex; align-items: center; gap: 10px; }
 .kread .jp { font-size: 1.05rem; }
@@ -255,7 +259,7 @@ text.tnum { font-size: 6.5px; font-weight: 700; fill: var(--kc2); }
 .kpart .kpos { grid-area: pos; font-size: .8rem; color: var(--ink-soft); }
 .kpart .knote { grid-area: note; font-size: .8rem; font-style: italic; color: var(--ink-soft); }
 .kreads { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
-.kread .kr-l { font-size: .75rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--ink-soft); min-width: 2.4em; }
+.kread .kr-l { font-size: .8rem; font-weight: 600; color: var(--ink-soft); min-width: 2.4em; }
 .kread .jp { min-width: 0; }
 .kpos b.lt { color: var(--shu); } .kpos b.bd { color: var(--ok); }
 .kinfo { border-left: 3px solid var(--ai); padding: 8px 0 4px 12px; margin-top: 10px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
@@ -279,6 +283,7 @@ text.tnum { font-size: 6.5px; font-weight: 700; fill: var(--kc2); }
 .lrow { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px dashed var(--rule); }
 .lrow .btn { min-width: 100px; padding: 8px 10px; }
 .ulocked { margin: 0; }
+.lrow .grow, .pathdue .grow { flex: 1; min-width: 0; }
 .lmark { width: 1.4em; text-align: center; color: var(--ink-soft); }
 .lrow[data-lstate="done"] .lmark, .lrow[data-lstate="passed"] .lmark { color: var(--ok); }
 .lrow[data-lstate="open"] .lmark { color: var(--ai); }
@@ -1027,6 +1032,40 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     $("panel").innerHTML = html;
   }
 
+  // Linien-Symbole (Lucide, ISC-Lizenz): eine Größe, eine Strichstärke, Farbe vom Text
+  var ICONS = { check: '<path d="M20 6 9 17l-5-5"/>', open: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3" fill="currentColor"/>',
+    lock: '<rect width="16" height="10" x="4" y="11" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+    flag: '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><path d="M4 22v-7"/>',
+    review: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/>',
+    play: '<path d="M7 4.5v15l12-7.5z"/>',
+    pencil: '<path d="M21.17 6.81a1 1 0 0 0-3.98-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/><path d="m15 5 4 4"/>' };
+  function ico(n) { return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICONS[n] + "</svg>"; }
+
+  // Japanischen Text als Japanisch auszeichnen (lang="ja"): sonst wählen manche Geräte für Kanji die chinesische Glyphenform.
+  // Läuft einmal am Anfang und danach für alles, was neu ins Dokument kommt.
+  var JA_RUN = /[\u3000-\u303f\u3040-\u30ff\u3400-\u9fff\uf900-\ufaff\uff01-\uff9f]+/g;
+  function markJa(root) {
+    if (!root || root.nodeType !== 1 || root.closest("svg,script,style,textarea")) return;
+    var w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT), list = [];
+    for (var n = w.nextNode(); n; n = w.nextNode()) { JA_RUN.lastIndex = 0; if (JA_RUN.test(n.data)) list.push(n); }
+    list.forEach(function (n) {
+      var p = n.parentElement; if (!p || p.closest("svg,script,style,textarea")) return;
+      var l = p.closest("[lang]"); if (l && l.lang.indexOf("ja") === 0) return;
+      var rb = p.closest("ruby"); if (rb) { rb.lang = "ja"; return; }
+      if (p.childNodes.length === 1 && n.data.replace(JA_RUN, "").trim() === "") { p.lang = "ja"; return; }
+      var frag = document.createDocumentFragment(), last = 0, m; JA_RUN.lastIndex = 0;
+      while ((m = JA_RUN.exec(n.data))) {
+        if (m.index > last) frag.appendChild(document.createTextNode(n.data.slice(last, m.index)));
+        var sp = document.createElement("span"); sp.lang = "ja"; sp.textContent = m[0]; frag.appendChild(sp); last = m.index + m[0].length;
+      }
+      if (last < n.data.length) frag.appendChild(document.createTextNode(n.data.slice(last)));
+      p.replaceChild(frag, n);
+    });
+  }
+  markJa(document.body);
+  if (window.MutationObserver) new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { markJa(n.nodeType === 1 ? n : n.parentElement); }); }); })
+    .observe(document.body, { childList: true, subtree: true });
+
   // ---------- Lernpfad: Ansicht und Lektionen ----------
   // S.lesson = { level, kind: "lesson"|"review"|"unit", unit, lesson, items, intro: [item], introI, queue: [Frage], first: {id: richtig?},
   //              asked, correct, answered, done, nag, xp }
@@ -1091,7 +1130,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     var from = Math.max(0, cur - sh.before), to = Math.min(units.length - 1, cur + sh.after);
     var html = '<div class="pathhead"><div class="pathxp"><span id="pathXp" class="tnum"><b>Heute ' + now + " / " + goal + ' XP</b></span><div class="bar"><i style="width:' + Math.min(100, now / goal * 100) + '%"></i></div></div>' +
       '<div class="seg pathgoal" role="group" aria-label="Tagesziel">' + GOALS.map(function (g) { return '<button type="button" id="pathGoal-' + g + '" data-goal="' + g + '" aria-pressed="' + (goal === g) + '">' + g + " XP</button>"; }).join("") + "</div></div>";
-    html += due ? '<div class="info pathdue"><span id="pathDue" class="grow">⟳ <b>' + due + (due === 1 ? " Wort" : " Wörter") + " fällig</b> zur Wiederholung</span>" + '<button type="button" class="btn primary" id="pathReview">Wiederholen</button></div>'
+    html += due ? '<div class="info pathdue"><span id="pathDue" class="grow">' + ico("review") + ' <b>' + due + (due === 1 ? " Wort" : " Wörter") + " fällig</b> zur Wiederholung</span>" + '<button type="button" class="btn primary" id="pathReview">Wiederholen</button></div>'
       : '<p class="muted" id="pathDue">Keine Wiederholung fällig. Gelernte Wörter kommen nach 1, 3, 7, 14 und 30 Tagen zurück.</p>';
     if (from > 0) html += '<button type="button" class="tlink" id="pathMoreBefore">Frühere Einheiten zeigen (' + from + ")</button>";
     html += '<ol class="units">';
@@ -1099,14 +1138,14 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       var unit = units[u], ts = unitTestStatus(S.progress, l.id, u), preview = unit.lessons[0].slice(0, 3).map(function (x) { return pathItemLabel(l, x); }).join(" · ");
       html += '<li class="unit" data-ustate="' + (ts === "passed" ? "passed" : u === cur ? "current" : u < cur ? "passed" : "locked") + '">' + (ts === "passed" ? '<span class="hanko" aria-hidden="true">合格</span>' : "") +
         '<p class="uhead"><b>Einheit ' + (u + 1) + '</b> <span class="muted jp">' + esc(preview) + " …</span></p>";
-      if (u > cur && lessonStatus(S.progress, l.id, u, 0) === "locked") { html += '<p class="muted ulocked">' + unit.lessons.length + " Lektionen und Einheiten-Test · gesperrt</p></li>"; continue; }
+      if (u > cur && lessonStatus(S.progress, l.id, u, 0) === "locked") { html += '<p class="muted ulocked">' + unit.lessons.length + (unit.lessons.length === 1 ? " Lektion" : " Lektionen") + " und Einheiten-Test · gesperrt</p></li>"; continue; }
       html += "<ul>";
       unit.lessons.forEach(function (ls, li) {
         var st = lessonStatus(S.progress, l.id, u, li);
-        html += '<li class="lrow" data-lstate="' + st + '"><span class="lmark" aria-hidden="true">' + (st === "done" ? "✓" : st === "open" ? "●" : "○") + '</span><span class="grow">Lektion ' + (li + 1) + ' <span class="muted">· ' + ls.length + (l.kana ? " Zeichen" : " Wörter") + "</span></span>" +
-          '<button type="button" class="btn' + (st === "open" ? " primary" : "") + '" id="lesson-' + u + "-" + li + '" data-lesson="' + u + "-" + li + '"' + (st === "locked" ? " disabled" : "") + ">" + (st === "done" ? "Wiederholen" : st === "open" ? "Start" : "Gesperrt") + "</button></li>";
+        html += '<li class="lrow" data-lstate="' + st + '"><span class="lmark" aria-hidden="true">' + ico(st === "done" ? "check" : st === "open" ? "open" : "lock") + '</span><span class="grow">Lektion ' + (li + 1) + ' <span class="muted">· ' + ls.length + (l.kana ? " Zeichen" : " Wörter") + "</span></span>" +
+          '<button type="button" class="btn' + (st === "open" ? " primary" : "") + '" id="lesson-' + u + "-" + li + '" data-lesson="' + u + "-" + li + '"' + (st === "locked" ? " disabled" : "") + ">" + (st === "done" ? "Nochmal" : st === "open" ? "Start" : "Gesperrt") + "</button></li>";
       });
-      html += '<li class="lrow" data-lstate="' + ts + '"><span class="lmark" aria-hidden="true">' + (ts === "passed" ? "合" : "★") + '</span><span class="grow">Einheiten-Test <span class="muted">· ' + Math.min(UNIT_TEST_LEN, [].concat.apply([], unit.lessons).length) + " Fragen, ab 80 %</span></span>" +
+      html += '<li class="lrow" data-lstate="' + ts + '"><span class="lmark" aria-hidden="true">' + ico(ts === "passed" ? "check" : ts === "locked" ? "lock" : "flag") + '</span><span class="grow">Einheiten-Test <span class="muted">· ' + Math.min(UNIT_TEST_LEN, [].concat.apply([], unit.lessons).length) + " Fragen, ab 80 %</span></span>" +
         '<button type="button" class="btn' + (ts === "open" ? " primary" : "") + '" id="unitTest-' + u + '" data-unittest="' + u + '"' + (ts === "locked" ? " disabled" : "") + ">" + (ts === "passed" ? "Nochmal" : ts === "open" ? "Start" : "Gesperrt") + "</button></li></ul></li>";
     }
     html += "</ol>";
@@ -1120,7 +1159,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       '<div class="row" style="margin:0"><button type="button" class="btn primary" id="nagReview">Erst wiederholen</button><button type="button" class="btn" id="nagGo">Trotzdem neue Lektion</button></div></div>';
     if (ls.done) {
       var res = ls.kind === "unit"
-        ? '<div class="stamp' + (ls.passed ? "" : " fail") + '" aria-hidden="true">' + (ls.passed ? "合格" : "不合格") + '</div><div class="score tnum">' + ls.correct + " / " + ls.items.length + " · " + Math.round(ls.correct / ls.items.length * 100) + " %</div><p style=\"margin:0\">" + (ls.passed ? "Bestanden! " + (ls.levelDone ? "Damit ist die ganze Stufe geschafft." : "Die nächste Einheit ist frei.") : "Noch nicht bestanden – du brauchst mindestens " + Math.ceil(ls.items.length * PASS_RATE) + " richtige Antworten.") + "</p>"
+        ? '<div class="stamp' + (ls.passed ? "" : " fail") + '" aria-hidden="true">' + (ls.passed ? "合格" : "不合格") + '</div><div class="score tnum">' + ls.correct + " / " + ls.items.length + " · " + Math.round(ls.correct / ls.items.length * 100) + " %</div><p style=\"margin:0\">" + (ls.passed ? "Bestanden. " + (ls.levelDone ? "Damit ist die ganze Stufe geschafft." : "Die nächste Einheit ist frei.") : "Noch nicht bestanden – du brauchst mindestens " + Math.ceil(ls.items.length * PASS_RATE) + " richtige Antworten.") + "</p>"
         : '<div class="score tnum">' + ls.correct + " von " + ls.items.length + " beim ersten Versuch</div>";
       return head + '<div class="result" id="lessonResult">' + res + (ls.xp ? '<p class="xpgain tnum">+' + ls.xp + " XP</p>" : "") +
         '<div class="row"><button type="button" class="btn primary" id="lessonDone">Weiter im Pfad</button></div></div>';
@@ -1144,7 +1183,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       }).join("") + "</div>";
     if (ls.answered !== null && !test) {
       var ok = q.choices[ls.answered].correct;
-      html += '<div class="feedback ' + (ok ? "right" : "wrong") + '">' + (ok ? "Richtig!" : "Leider falsch – kommt gleich nochmal.") + ' <span class="muted" style="font-weight:400">' + esc(itemSummary(q.item)) + "</span> " + sayBtn(q.item.kana, "sayLesson") + "</div>" +
+      html += '<div class="feedback ' + (ok ? "right" : "wrong") + '">' + (ok ? "Richtig" : "Leider falsch – kommt gleich nochmal.") + ' <span class="muted" style="font-weight:400">' + esc(itemSummary(q.item)) + "</span> " + sayBtn(q.item.kana, "sayLesson") + "</div>" +
         '<div class="row" style="margin:0"><button type="button" class="btn primary" id="lessonCont">Weiter</button></div>';
     }
     return html + "</div>";
@@ -1178,7 +1217,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       '</span><button type="button" class="btn primary" id="nextCard">Weiter →</button></div>' +
       (S.flipped && !l.kana ? kanjiChips(item.kanji, "cardKanji") : "") +
       '<div class="row" style="margin-top:8px"><button type="button" class="btn" id="shuffleCards">Karten mischen</button>' +
-      (cardChars(l).length ? '<button type="button" class="btn" id="cardTrace">✎ Nachzeichnen</button>' : "") + "</div>";
+      (cardChars(l).length ? '<button type="button" class="btn" id="cardTrace">' + ico("pencil") + ' Nachzeichnen</button>' : "") + "</div>";
   }
 
   // ---------- Kanji-Bausteine ----------
@@ -1291,7 +1330,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       '<div class="ktop"><div class="kdraw">' + kanjiSVG(ch, sel, st.play) + '</div><div class="kmeta"><div class="kbig jp" id="kTitle">' + ch + "</div>" +
       '<div class="kmean" id="kMean">' + esc(k[0]) + "</div>" +
       '<div class="muted" id="kStrokes">' + k[4].length + " Striche · " + kLevelText(k) + "</div>" +
-      '<div class="row" style="margin-top:2px"><button type="button" class="btn" id="kPlay">▶ Strichfolge</button><button type="button" class="btn" id="kTrace">✎ Nachzeichnen</button></div></div></div>' +
+      '<div class="row" style="margin-top:2px"><button type="button" class="btn" id="kPlay">' + ico("play") + ' Strichfolge</button><button type="button" class="btn" id="kTrace">' + ico("pencil") + ' Nachzeichnen</button></div></div></div>' +
       (on.length || kun.length ? '<div class="kreads">' +
         (on.length ? '<div class="kread" id="kOn">' + sayBtn(on[0], "sayOn") + '<span class="kr-l">On</span><span class="jp">' + esc(on.map(toKata).join("、")) + "</span></div>" : "") +
         (kun.length ? '<div class="kread" id="kKun">' + sayBtn(kunSay(kun[0]), "sayKun") + '<span class="kr-l">Kun</span><span class="jp">' + esc(kun.map(kunShow).filter(function (x, i, a) { return a.indexOf(x) === i; }).join("、")) + "</span></div>" : "") +
@@ -1365,7 +1404,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     var t = S.trace, ps = tracePaths(t.chars[t.ci]), r = judgeStroke(pts, ps[t.si]);
     if (r.ok) {
       t.si++; t.strokeMiss = 0; t.demo = false; t.msg = "";
-      if (t.si >= ps.length && t.ci + 1 < t.chars.length) { t.ci++; t.si = 0; t.msg = "Gut! Weiter mit dem nächsten Zeichen."; }
+      if (t.si >= ps.length && t.ci + 1 < t.chars.length) { t.ci++; t.si = 0; t.msg = "Gut – weiter mit dem nächsten Zeichen."; }
       else if (t.si >= ps.length) {
         t.done = true;
         teamSay("hana", "cheer", "Sauber nachgezeichnet: " + t.chars.join("") + (t.miss ? " – mit " + t.miss + (t.miss > 1 ? " Fehlversuchen" : " Fehlversuch") + ". Noch einmal, dann sitzt es." : (t.guide ? " – ganz ohne Fehler! Probier es jetzt ohne Vorlage." : " – aus dem Gedächtnis und ohne Fehler. Stark!")));
@@ -1376,7 +1415,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       var other = -1;
       for (var j = t.si + 1; j < ps.length && other < 0; j++) if (judgeStroke(pts, ps[j]).ok) other = j;
       t.msg = other >= 0 ? "Das war Strich " + (other + 1) + " – zuerst kommt Strich " + (t.si + 1) + "."
-        : r.reversed ? "Fast! Nur die Richtung stimmt nicht: Strich " + (t.si + 1) + " beginnt am Punkt."
+        : r.reversed ? "Fast – nur die Richtung stimmt nicht: Strich " + (t.si + 1) + " beginnt am Punkt."
         : "Nicht ganz – Strich " + (t.si + 1) + " beginnt am Punkt.";
       if (t.strokeMiss >= 2) { t.demo = true; t.msg += " Schau zu, wie er geht."; }
     }
@@ -1396,7 +1435,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       '<div class="thead"><span class="kbig jp" id="traceChar">' + ch + '</span><div><p id="traceTitle" style="margin:0"><b>Nachzeichnen</b></p><p class="muted" style="margin:0">' +
       (t.chars.length > 1 ? "Zeichen " + (t.ci + 1) + " von " + t.chars.length + " · " : "") + (t.done ? ps.length : t.si) + " von " + ps.length + " Strichen</p></div></div>" +
       '<div class="tpaper">' + svg + "</div>" +
-      (t.done ? '<div class="tok" id="traceDone" role="status"><b>Geschafft!</b> ' + (t.miss ? t.miss + (t.miss > 1 ? " Fehlversuche." : " Fehlversuch.") : "Ganz ohne Fehler.") + "</div>"
+      (t.done ? '<div class="tok" id="traceDone" role="status"><b>Geschafft.</b> ' + (t.miss ? t.miss + (t.miss > 1 ? " Fehlversuche." : " Fehlversuch.") : "Ganz ohne Fehler.") + "</div>"
         : '<p class="tmsg" id="traceMsg" role="status">' + esc(t.msg || (t.guide ? "Fahre Strich " + (t.si + 1) + " nach – er beginnt am Punkt." : "Zeichne Strich " + (t.si + 1) + " aus dem Gedächtnis.")) + "</p>") +
       '<div class="row">' + (t.done ? '<button type="button" class="btn primary" id="traceAgain">Nochmal</button>' + (next ? '<button type="button" class="btn" id="traceNext">' + (t.src === "kanji" ? "Nächstes Kanji" : "Nächstes Zeichen") + "</button>" : "")
         : '<button type="button" class="btn" id="traceShow">Strich zeigen</button>') +
@@ -1533,7 +1572,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       }).join("") + "</div>";
     if (q.answered !== null && !isTest) {
       var ok = cur.choices[q.answered].correct;
-      html += '<div class="feedback ' + (ok ? "right" : "wrong") + '">' + (ok ? "Richtig!" : "Leider falsch.") + ' <span class="muted" style="font-weight:400">' + esc(itemSummary(cur.item)) + "</span> " + sayBtn(cur.item.kana, "sayFeedback") + "</div>" + (l.kana ? "" : kanjiChips(cur.item.kanji, "fbKanji")) +
+      html += '<div class="feedback ' + (ok ? "right" : "wrong") + '">' + (ok ? "Richtig" : "Leider falsch.") + ' <span class="muted" style="font-weight:400">' + esc(itemSummary(cur.item)) + "</span> " + sayBtn(cur.item.kana, "sayFeedback") + "</div>" + (l.kana ? "" : kanjiChips(cur.item.kanji, "fbKanji")) +
         '<div class="row" style="margin:0"><button type="button" class="btn primary" id="nextQ">' + (q.i + 1 < q.qs.length ? "Nächste Frage" : "Auswertung") + "</button></div>";
     }
     return html + "</div>";
@@ -1547,7 +1586,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     var ok = passed(q.correct, q.qs.length), pct = Math.round(q.correct / q.qs.length * 100);
     var next = LEVELS[levelIndex(l.id) + 1];
     var msg = q.isTest
-      ? (ok ? (next ? "Bestanden! Stufe " + next.label + " ist jetzt frei." : "Bestanden! Du hast die höchste Stufe geschafft.") : "Noch nicht bestanden. Du brauchst mindestens " + Math.ceil(q.qs.length * PASS_RATE) + " richtige Antworten.")
+      ? (ok ? (next ? "Bestanden – Stufe " + next.label + " ist jetzt frei." : "Bestanden – du hast die höchste Stufe geschafft.") : "Noch nicht bestanden. Du brauchst mindestens " + Math.ceil(q.qs.length * PASS_RATE) + " richtige Antworten.")
       : "Übung beendet.";
     var html = '<div class="result" id="result">' + (q.isTest ? '<div class="stamp' + (ok ? "" : " fail") + '" aria-hidden="true">' + (ok ? "合格" : "不合格") + "</div>" : "") +
       '<div class="score tnum" id="score">' + q.correct + " / " + q.qs.length + " · " + pct + ' %</div><p id="resultMsg" style="margin:0">' + msg + "</p>";

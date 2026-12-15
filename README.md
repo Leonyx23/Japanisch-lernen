@@ -48,7 +48,7 @@ im ruhigen Stil gemütlicher Reparatur-Spiele:
 | Datei | Inhalt |
 |---|---|
 | `index.html` | die ganze App: Oberfläche, Logik und Daten |
-| `tests/run-tests.js` | 155 automatische Tests (Logik und echter Browser) |
+| `tests/run-tests.js` | 160 automatische Tests (Logik und echter Browser) |
 | `tests/monkey.js` | Zufalls-Klicktest: 24.000 zufällige Klicks auf Handy- und Desktop-Größe |
 | `docs/TESTPLAN.md` | was getestet wird und warum |
 | `docs/logo.svg` | das Logo: eine Robbe (englisch „seal“ – wie der Stempel) mit 歩 „Schritt“ auf dem Bauch (auch als Tab- und Home-Bildschirm-Symbol in `index.html`) |
@@ -59,7 +59,7 @@ im ruhigen Stil gemütlicher Reparatur-Spiele:
 ```bash
 npm install
 npx playwright install chromium
-npm test               # 155 Tests
+npm test               # 160 Tests
 npm run test:zufall    # Zufalls-Klicktest
 npm run test:live      # dieselben Tests gegen die veröffentlichte Seite
 ```
