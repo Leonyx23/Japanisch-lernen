@@ -276,7 +276,7 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     eq(await ev(() => { const N = window.NihongoStufen; return N.applyTestResult(N.freshProgress(), "n1", 12, 12).unlocked; }), 5);
   });
   await test("applyTestResult verändert das Eingabeobjekt nicht", async () => {
-    eq(await ev(() => { const N = window.NihongoStufen; const p = N.freshProgress(); N.applyTestResult(p, "n2", 12, 12); return p; }), { unlocked: 0, passed: {}, best: {}, words: {} });
+    eq(await ev(() => { const N = window.NihongoStufen; const p = N.freshProgress(); N.applyTestResult(p, "n2", 12, 12); return p; }), await ev(() => window.NihongoStufen.freshProgress()));
   });
 
 
@@ -344,6 +344,60 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
   });
 
   // ---------- E2E ----------
+  results.push("Unit: Lernpfad");
+  await test("Pfad: jedes Objekt genau einmal, Lektionen à 8, Einheiten à 4 Lektionen", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; return N.LEVELS.map(l => {
+      const us = N.pathUnits(l.id), ls = us.flatMap(u => u.lessons), ids = ls.flat().map(x => x.id);
+      return [l.id, ids.length === l.items.length && new Set(ids).size === l.items.length, ls.slice(0, -1).every(x => x.length === 8) && ls[ls.length - 1].length <= 8, us.every(u => u.lessons.length <= 4 && u.lessons.length > 0)]; }).filter(x => !(x[1] && x[2] && x[3])); });
+    eq(r, []);
+  });
+  await test("Pfad: Reihenfolge stabil, Kana in Originalreihenfolge, Wörter nicht alphabetisch", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; const a = N.pathItems("n5").map(x => x.id), b = N.pathItems("n5").map(x => x.id);
+      return [JSON.stringify(a) === JSON.stringify(b), N.pathUnits("kana")[0].lessons[0].map(x => x.kana).join(""), a.slice(0, 8).join() !== N.LEVELS[1].items.slice(0, 8).map(x => x.id).join()]; });
+    eq(r, [true, "あいうえおかきく", true]);
+  });
+  await test("Pfad: Freischalten von Lektionen und Einheiten-Test", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen, p = N.freshProgress(), s = (pr) => [N.lessonStatus(pr, "n5", 0, 0), N.lessonStatus(pr, "n5", 0, 1), N.unitTestStatus(pr, "n5", 0), N.lessonStatus(pr, "n5", 1, 0)];
+      const a = s(p); p.path.n5 = { l: 4, u: 0 }; const b = s(p); p.path.n5 = { l: 4, u: 1 }; const c = s(p); return [a, b, c]; });
+    eq(r, [["open", "locked", "locked", "locked"], ["done", "done", "open", "locked"], ["done", "done", "passed", "open"]]);
+  });
+  await test("Pfad: finishLesson zählt nur vorwärts", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; let p = N.finishLesson(N.freshProgress(), "n5", 0, 0); const a = p.path.n5.l; p = N.finishLesson(p, "n5", 0, 2); const b = p.path.n5.l; p = N.finishLesson(p, "n5", 0, 0); return [a, b, p.path.n5.l]; });
+    eq(r, [1, 3, 3]);
+  });
+  await test("Fälligkeit: richtig → Fach+1 und Intervall, falsch → Fach 0 und morgen, Fach 4 bleibt", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen, t = "2026-12-15"; let p = N.freshProgress();
+      p = N.scheduleWord(p, "a", true, t); p.words.b = 3; p = N.scheduleWord(p, "b", false, t); p.words.c = 4; p = N.scheduleWord(p, "c", true, t);
+      return [p.words.a, p.due.a, p.words.b, p.due.b, p.words.c, p.due.c, N.addDays("2026-12-31", 1)]; });
+    eq(r, [1, "2026-12-18", 0, "2026-12-16", 4, "2027-01-14", "2027-01-01"]);
+  });
+  await test("Wiederholung: nur fällige der Stufe, ohne Datum und am ältesten zuerst, nie Ungesehene", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen, w = N.LEVELS[1].items, k = N.LEVELS[0].items, p = N.freshProgress();
+      [w[0], w[1], w[2], w[3], k[0]].forEach(x => p.words[x.id] = 1);
+      p.due[w[0].id] = "2026-12-15"; p.due[w[1].id] = "2026-12-01"; p.due[w[3].id] = "2026-12-20"; p.due[k[0].id] = "2026-12-01";
+      return N.dueItems(p, "n5", "2026-12-15").map(x => x.id).join() === [w[2].id, w[1].id, w[0].id].join(); });
+    eq(r, true);
+  });
+  await test("Einheiten-Test: 9/12 nicht, 10/12 bestanden; letzte Einheit besteht die Stufe", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen, p = N.freshProgress(); p.path.kana = { l: 4, u: 0 };
+      const a = N.applyUnitTest(p, "kana", 0, 9, 12).path.kana.u, b = N.applyUnitTest(p, "kana", 0, 10, 12).path.kana.u;
+      const n = N.pathUnits("kana").length, q = N.freshProgress(); q.path.kana = { l: 999, u: n - 1 };
+      const c = N.applyUnitTest(q, "kana", n - 1, 12, 12); return [a, b, c.path.kana.u === n, !!c.passed.kana, c.unlocked, "kana" in c.best]; });
+    eq(r, [0, 1, true, true, 1, false]);
+  });
+  await test("XP: gleicher Tag summiert, neuer Tag beginnt bei 0, Gesamt wächst", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; let p = N.freshProgress(); p = N.addXp(p, 10, "2026-12-15"); p = N.addXp(p, 5, "2026-12-15"); const a = p.xp.today; p = N.addXp(p, 10, "2026-12-16"); return [a, p.xp.today, p.xp.total, p.xp.day, N.freshProgress().goal]; });
+    eq(r, [15, 10, 25, "2026-12-16", 30]);
+  });
+  await test("Alter Spielstand ohne Pfad-Felder: Felder ergänzt, Wörter-Fächer bleiben", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen, p = N.normalizeProgress({ unlocked: 1, passed: {}, best: {}, words: { x: 3 } }); return [p.words, p.path, p.due, p.xp, p.goal]; });
+    eq(r, [{ x: 3 }, {}, {}, { total: 0, day: "", today: 0 }, 30]);
+  });
+  await test("Kaputte Pfad-Felder werden repariert", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen, p = N.normalizeProgress({ unlocked: 0, path: { n5: { l: -3, u: "x" }, n4: 7 }, due: { a: 5, b: "2026-01-02", c: "morgen" }, xp: null, goal: 999 }); return [p.path, p.due, p.xp, p.goal]; });
+    eq(r, [{ n5: { l: 0, u: 0 } }, { b: "2026-01-02" }, { total: 0, day: "", today: 0 }, 30]);
+  });
+
   results.push("E2E: Oberfläche");
   await ev(() => localStorage.clear()); await page.reload();
   const stateOf = id => page.getAttribute("#step-" + id, "data-state");

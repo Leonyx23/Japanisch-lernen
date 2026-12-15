@@ -459,7 +459,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
   function passed(correct, total) { return total > 0 && correct / total >= PASS_RATE; }
 
   // Fortschritt: { unlocked: höchster offener Index, passed: {levelId: true}, best: {levelId: Prozent} }
-  function freshProgress() { return { unlocked: 0, passed: {}, best: {}, words: {} }; }
+  function freshProgress() { return { unlocked: 0, passed: {}, best: {}, words: {}, path: {}, due: {}, xp: { total: 0, day: "", today: 0 }, goal: 30 }; }
 
   // ---------- Wörter lernen (Lernkartei nach Leitner) ----------
   // Jedes Wort liegt in Fach 0–4. Gewusst → ein Fach höher, nicht gewusst → zurück in Fach 0
@@ -493,6 +493,70 @@ footer { color: var(--ink-soft); font-size: .78rem; }
   function knownCount(levelId, boxes) {
     return LEVELS[levelIndex(levelId)].words.filter(function (w) { return (boxes[w.id] || 0) >= KNOWN_BOX; }).length;
   }
+  // ---------- Lernpfad: Einheiten aus Lektionen, Wiederholung nach Plan, XP ----------
+  // Jede Stufe ist in Lektionen zu 8 Objekten geteilt, je 4 Lektionen bilden eine Einheit mit Einheiten-Test.
+  // Gelernte Wörter bekommen ein Fälligkeitsdatum (Abstand wächst mit dem Fach) und kommen als Wiederholung zurück.
+  var LESSON_SIZE = 8, UNIT_LESSONS = 4, INTERVALS = [1, 3, 7, 14, 30], REVIEW_LEN = 10, REVIEW_NAG = 20, UNIT_TEST_LEN = 12;
+  var XP_LESSON = 10, XP_REVIEW = 5, XP_UNIT = 20, GOALS = [10, 30, 50], DEFAULT_GOAL = 30;
+  var pathCache = {};
+  function hashStr(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return h; }
+  function pathItems(levelId) { // Kana in Originalreihenfolge (Reihen bauen aufeinander auf), Wörter fest gemischt statt alphabetisch
+    if (!pathCache[levelId]) { var l = LEVELS[levelIndex(levelId)]; pathCache[levelId] = l.kana ? l.items.slice() : shuffle(l.items, makeRng(hashStr("pfad-" + levelId))); }
+    return pathCache[levelId];
+  }
+  function pathUnits(levelId) {
+    var items = pathItems(levelId), units = [];
+    for (var i = 0; i < items.length; i += LESSON_SIZE) {
+      var li = i / LESSON_SIZE;
+      if (li % UNIT_LESSONS === 0) units.push({ lessons: [] });
+      units[units.length - 1].lessons.push(items.slice(i, i + LESSON_SIZE));
+    }
+    return units;
+  }
+  function pathState(progress, levelId) { var s = progress.path && progress.path[levelId]; return s ? s : { l: 0, u: 0 }; }
+  function lessonStatus(progress, levelId, unitIdx, lessonIdx) {
+    var s = pathState(progress, levelId), g = unitIdx * UNIT_LESSONS + lessonIdx;
+    if (g < s.l) return "done";
+    return g === s.l && s.u >= unitIdx ? "open" : "locked";
+  }
+  function unitTestStatus(progress, levelId, unitIdx) {
+    var s = pathState(progress, levelId), u = pathUnits(levelId)[unitIdx];
+    if (s.u > unitIdx) return "passed";
+    return s.u === unitIdx && s.l >= unitIdx * UNIT_LESSONS + u.lessons.length ? "open" : "locked";
+  }
+  function addDays(day, n) { var p = day.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2] + n); return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2); }
+  function setDue(progress, id, box, today) { progress.due[id] = addDays(today, INTERVALS[Math.max(0, Math.min(MAX_BOX, box))]); }
+  function scheduleWord(progress, id, ok, today) {
+    var p = JSON.parse(JSON.stringify(progress));
+    p.words[id] = ok ? Math.min(MAX_BOX, (p.words[id] || 0) + 1) : 0;
+    setDue(p, id, p.words[id], today);
+    return p;
+  }
+  function dueItems(progress, levelId, today) { // fehlendes Datum (Wort aus der Zeit vor dem Pfad) zählt als am längsten fällig
+    var due = progress.due || {};
+    return LEVELS[levelIndex(levelId)].items.filter(function (x) { return x.id in progress.words && !(due[x.id] > today); })
+      .sort(function (a, b) { var da = due[a.id] || "", db = due[b.id] || ""; return da < db ? -1 : da > db ? 1 : 0; });
+  }
+  function finishLesson(progress, levelId, unitIdx, lessonIdx) {
+    var p = JSON.parse(JSON.stringify(progress)), s = pathState(p, levelId);
+    p.path[levelId] = { l: Math.max(s.l, unitIdx * UNIT_LESSONS + lessonIdx + 1), u: s.u };
+    return p;
+  }
+  function applyUnitTest(progress, levelId, unitIdx, correct, total) {
+    var p = JSON.parse(JSON.stringify(progress)), s = pathState(p, levelId);
+    if (!passed(correct, total)) return p;
+    p.path[levelId] = { l: s.l, u: Math.max(s.u, unitIdx + 1) };
+    if (unitIdx === pathUnits(levelId).length - 1) { // ganze Stufe über den Pfad geschafft = Stufe bestanden (Bestwert des Aufstiegstests bleibt unberührt)
+      var best = p.best; p = applyTestResult(p, levelId, 1, 1); p.best = best;
+    }
+    return p;
+  }
+  function addXp(progress, n, today) {
+    var p = JSON.parse(JSON.stringify(progress)), x = p.xp || { total: 0, day: "", today: 0 };
+    p.xp = { total: x.total + n, day: today, today: (x.day === today ? x.today : 0) + n };
+    return p;
+  }
+
   function levelState(progress, idx) {
     if (progress.passed[LEVELS[idx].id]) return "passed";
     return idx <= progress.unlocked ? "open" : "locked";
@@ -516,6 +580,13 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     ["passed", "best", "words"].forEach(function (f) { if (!pr[f] || typeof pr[f] !== "object") pr[f] = {}; });
     if (pr.days && (typeof pr.days.last !== "string" || typeof pr.days.streak !== "number")) delete pr.days;
     pr.unlocked = Math.max(0, Math.min(LEVELS.length - 1, Math.floor(pr.unlocked) || 0));
+    // Lernpfad-Felder (seit Version mit Pfad): fehlen bei alten Spielständen, werden ergänzt oder repariert
+    var num = function (v) { return typeof v === "number" && isFinite(v) ? Math.max(0, Math.floor(v)) : 0; }, path = {}, due = {};
+    if (pr.path && typeof pr.path === "object") Object.keys(pr.path).forEach(function (k) { var v = pr.path[k]; if (levelIndex(k) >= 0 && v && typeof v === "object") path[k] = { l: num(v.l), u: num(v.u) }; });
+    if (pr.due && typeof pr.due === "object") Object.keys(pr.due).forEach(function (k) { if (typeof pr.due[k] === "string" && /^\d{4}-\d\d-\d\d$/.test(pr.due[k])) due[k] = pr.due[k]; });
+    pr.path = path; pr.due = due;
+    var x = pr.xp; pr.xp = x && typeof x === "object" ? { total: num(x.total), day: typeof x.day === "string" ? x.day : "", today: num(x.today) } : { total: 0, day: "", today: 0 };
+    if (GOALS.indexOf(pr.goal) < 0) pr.goal = DEFAULT_GOAL;
     return pr;
   }
   function load() {
@@ -1488,7 +1559,9 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     passed: passed, applyTestResult: applyTestResult, freshProgress: freshProgress, levelState: levelState, TEST_LEN: TEST_LEN, PASS_RATE: PASS_RATE,
     KDATA: KDATA, kanjiExplain: kanjiExplain, kanjiWithComp: kanjiWithComp, kanjiIn: kanjiIn, kNode: kNode, kunShow: kunShow, itemSummary: itemSummary,
     KANA_PATHS: KANA_PATHS, judgeStroke: judgeStroke, samplePath: samplePath,
-    startWordRound: startWordRound, answerWord: answerWord, knownCount: knownCount, WORDS_PER_ROUND: WORDS_PER_ROUND,
+    startWordRound: startWordRound, answerWord: answerWord, normalizeProgress: normalizeProgress,
+    pathItems: pathItems, pathUnits: pathUnits, lessonStatus: lessonStatus, unitTestStatus: unitTestStatus, finishLesson: finishLesson, scheduleWord: scheduleWord,
+    dueItems: dueItems, applyUnitTest: applyUnitTest, addXp: addXp, addDays: addDays, knownCount: knownCount, WORDS_PER_ROUND: WORDS_PER_ROUND,
     _state: function () { return S; } }; // _state nur für automatisierte Tests
   render();
 })();
