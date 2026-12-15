@@ -51,7 +51,7 @@ im ruhigen Stil gemütlicher Reparatur-Spiele:
 | `tests/run-tests.js` | 155 automatische Tests (Logik und echter Browser) |
 | `tests/monkey.js` | Zufalls-Klicktest: 24.000 zufällige Klicks auf Handy- und Desktop-Größe |
 | `docs/TESTPLAN.md` | was getestet wird und warum |
-| `docs/logo.svg` | das Logo: Stempel mit 歩 „Schritt“ (auch als Tab- und Home-Bildschirm-Symbol in `index.html`) |
+| `docs/logo.svg` | das Logo: eine Robbe (englisch „seal“ – wie der Stempel) mit 歩 „Schritt“ auf dem Bauch (auch als Tab- und Home-Bildschirm-Symbol in `index.html`) |
 | `LIZENZEN.md` | Herkunft und Lizenzen der Wort- und Kanji-Daten |
 
 ## Tests laufen lassen
