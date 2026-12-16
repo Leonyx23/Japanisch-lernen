@@ -405,6 +405,40 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     eq(r, [11, 1]);
   });
 
+  results.push("Unit: Geschichte");
+  await test("romajiToKana: Silben, っ, ん, ー", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; return ["konnichiha","kyou","gakkou","kon'ya","konnbanha","nihon","ra-men","shashin","chotto","tsukue","fujisan","jya"].map(s => N.romajiToKana(s, true)); });
+    eq(r, ["こんにちは","きょう","がっこう","こんや","こんばんは","にほん","らーめん","しゃしん","ちょっと","つくえ","ふじさん","じゃ"]);
+  });
+  await test("romajiToKana live: Rest bleibt, n am Ende wartet", async () => {
+    eq(await ev(() => { const N = window.NihongoStufen; return ["ky","nihon","k"].map(s => N.romajiToKana(s, false)); }), ["ky","にほn","k"]);
+  });
+  await test("kanaToRomaji trifft die Rōmaji der N5-Wortdaten (≥ 95 %)", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen, w = N.LEVELS[1].items; const bad = w.filter(x => N.kanaToRomaji(x.kana) !== x.romaji); return { rate: 1 - bad.length / w.length, ex: bad.slice(0, 12).map(x => x.kana + "→" + N.kanaToRomaji(x.kana) + "≠" + x.romaji) }; });
+    if (r.rate < 0.95) throw new Error(r.rate.toFixed(3) + " " + r.ex.join(", "));
+  });
+  await test("kanaToRomaji: Einzelfälle", async () => {
+    eq(await ev(() => { const N = window.NihongoStufen; return ["きょう","こんや","きって","ラーメン","おかあさん","せんせい"].map(k => N.kanaToRomaji(k)); }), ["kyō","kon'ya","kitte","rāmen","okaasan","sensei"]);
+  });
+  await test("jaRomaji: Partikel は/へ, Satzzeichen", async () => {
+    eq(await ev(() => { const N = window.NihongoStufen; return ["こんにちは！", "ようこそ、 にほんへ！", "わたしは がくせい です。"].map(N.jaRomaji); }),
+      ["konnichiwa!", "yōkoso, nihon e!", "watashiwa gakusei desu."]);
+  });
+  await test("jaParse: Kanji, Kana, Ruby", async () => {
+    eq(await ev(() => window.NihongoStufen.jaParse("{今日|きょう}は<{雨|あめ}>です。")),
+      { kanji: "今日は<雨>です。", kana: "きょうは<あめ>です。", ruby: "<ruby>今日<rt>きょう</rt></ruby>は&lt;<ruby>雨<rt>あめ</rt></ruby>&gt;です。" });
+  });
+  await test("normAnswer: Katakana, Leerzeichen, Satzzeichen, Großbuchstaben", async () => {
+    eq(await ev(() => { const N = window.NihongoStufen; return ["ニヒャク","に ひゃく。","NIHYAKU","はい、おねがいします！"].map(N.normAnswer); }), ["にひゃく","にひゃく","にひゃく","はいおねがいします"]);
+  });
+  await test("Szenen-Daten sind gültig", async () => { eq(await ev(() => window.NihongoStufen.sceneProblems()), []); });
+  await test("Erste Szene (Kana 1) vorhanden", async () => { eq(await ev(() => !!window.NihongoStufen.SCENES["kana-0"]), true); });
+  await test("sceneProblems findet kaputte Szenen", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen; N.SCENES["n5-99"] = { title: "x", cast: [], steps: [{ who: "nobody", ja: "{a|b", de: "" }, { ask: "?", choices: ["あ", "あ"], right: 2 }] };
+      const p = N.sceneProblems(); delete N.SCENES["n5-99"]; return p.length; });
+    if (r < 3) throw new Error("nur " + r + " Probleme erkannt");
+  });
+
   results.push("E2E: Oberfläche");
   await ev(() => localStorage.clear()); await page.reload();
   const stateOf = id => page.getAttribute("#step-" + id, "data-state");
@@ -1106,6 +1140,87 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     await p.click("#tab-path"); await p.click("#lesson-0-0"); await playLesson(p, true);
     const t = await p.textContent("#teamText");
     await c.close(); eq([t.includes("in 3 Tagen"), t.includes("morgen")], [true, true]); eq(errs, []);
+  });
+
+  results.push("E2E: Geschichte");
+  async function playScene(p, wrongFirst) { // Szene durchklicken; Antworten aus den Szenen-Daten
+    let wrongDone = !wrongFirst, guard = 0, sawWrong = false;
+    while (!(await p.$("#sceneDone")) && guard++ < 80) {
+      if (await p.$("#sceneNext")) { await p.click("#sceneNext"); continue; }
+      const st = await p.evaluate(() => { const S = window.NihongoStufen._state(), sc = S.scene; return window.NihongoStufen.SCENES[sc.key].steps[sc.i]; });
+      if (!wrongDone) { await p.click('[data-sc="' + (st.right === 0 ? 1 : 0) + '"]'); wrongDone = true; sawWrong = (await p.textContent("#sceneMsg")).length > 5; continue; }
+      await p.click('[data-sc="' + st.right + '"]');
+    }
+    return sawWrong;
+  }
+  await test("Szene steht vor Lektion 1 und sperrt nichts", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#tab-path");
+    const r = [await p.isEnabled("#scene-0"), await p.isEnabled("#lesson-0-0"),
+      await p.evaluate(() => { const a = document.getElementById("scene-0").closest("li"), b = document.getElementById("lesson-0-0").closest("li"); return !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING); })];
+    await c.close(); eq(r, [true, true, true]); eq(errs, []);
+  });
+  await test("Szene durchspielen: falsch → Reaktion, Ende +10 XP, Haken bleibt nach Neuladen", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#tab-path"); await p.click("#scene-0");
+    const sawWrong = await playScene(p, true);
+    const xpEnd = await p.evaluate(() => window.NihongoStufen._state().progress.xp.total);
+    await p.click("#sceneDone"); await p.reload(); await p.click("#tab-path");
+    const r = [sawWrong, xpEnd, await p.getAttribute("#scene-0", "data-sstate"), await p.textContent("#scene-0"), await p.evaluate(() => window.NihongoStufen._state().progress.scenes)];
+    await c.close(); eq(r, [true, 10, "done", "Nochmal", { "kana-0": true }]); eq(errs, []);
+  });
+  await test("Abbrechen speichert nichts", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#tab-path"); await p.click("#scene-0"); await p.click("#sceneQuit");
+    const r = await p.evaluate(() => { const pr = window.NihongoStufen._state().progress; return [pr.scenes, pr.xp.total, !!document.getElementById("scene-0")]; });
+    await c.close(); eq(r, [{}, 0, true]); eq(errs, []);
+  });
+  async function typedScenePage() { // Test-Szene mit Tippfrage in N5-Einheit 8 einschieben
+    const pr = await (async () => { const { c, p } = await freshPage(); const f = await p.evaluate(() => window.NihongoStufen.freshProgress()); await c.close(); return f; })();
+    const r = await freshPage(Object.assign(pr, { unlocked: 1, path: { n5: { l: 28, u: 7 } } }));
+    await r.p.evaluate(() => { const L = { who: "mochi", ja: "はい。", de: "Ja." }; window.NihongoStufen.SCENES["n5-7"] = { title: "Test", cast: ["mochi"], steps: [L, { ask: "Tippe: 200", type: ["にひゃく", "にひゃくえん"] }, L, L, L, L, L] }; });
+    await r.p.click("#step-n5"); await r.p.click("#tab-path"); await r.p.click("#scene-7");
+    return r;
+  }
+  await test("Tippen in Rōmaji wird Hiragana und gilt", async () => {
+    const { c, p, errs } = await typedScenePage();
+    await p.type("#sceneInput", "nihyaku");
+    const v = await p.inputValue("#sceneInput"); await p.click("#sceneSend");
+    const r = [v, !!(await p.$("#sceneNext")), await p.evaluate(() => window.NihongoStufen._state().scene.i)];
+    await c.close(); eq(r, ["にひゃく", true, 2]); eq(errs, []);
+  });
+  await test("Zweiter Fehlversuch zeigt die Lösung und Weiter", async () => {
+    const { c, p, errs } = await typedScenePage();
+    await p.fill("#sceneInput", "sanbyaku"); await p.click("#sceneSend");
+    const once = !!(await p.$("#sceneNext"));
+    await p.fill("#sceneInput", "sen"); await p.press("#sceneInput", "Enter");
+    const r = [once, (await p.textContent("#sceneMsg")).includes("にひゃく"), !!(await p.$("#sceneNext"))];
+    await c.close(); eq(r, [false, true, true]); eq(errs, []);
+  });
+  await test("Rōmaji-Schreibweise zeigt die Szene in Rōmaji", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#script-romaji"); await p.click("#tab-path"); await p.click("#scene-0");
+    const t = await p.textContent(".sline .sja");
+    await c.close(); eq([/[ぁ-ん]/.test(t), t.includes("konnichiwa")], [false, true]); eq(errs, []);
+  });
+  await test("Tabwechsel beendet die Szene ohne Speichern", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#tab-path"); await p.click("#scene-0"); await p.click("#tab-learn"); await p.click("#tab-path");
+    const r = [!!(await p.$("#scene-0")), await p.evaluate(() => window.NihongoStufen._state().progress.scenes)];
+    await c.close(); eq(r, [true, {}]); eq(errs, []);
+  });
+  await test("Alter Spielstand mit kaputtem scenes-Feld lädt", async () => {
+    const { c, p, errs } = await freshPage({ unlocked: 0, passed: {}, best: {}, words: {}, scenes: 5 });
+    await p.click("#tab-path");
+    const r = await p.evaluate(() => window.NihongoStufen._state().progress.scenes);
+    await c.close(); eq(r, {}); eq(errs, []);
+  });
+  await test("Szene passt auf 360 px", async () => {
+    const { c, p, errs } = await freshPage(null, { viewport: { width: 360, height: 740 } });
+    await p.click("#tab-path"); await p.click("#scene-0");
+    for (let i = 0; i < 3; i++) if (await p.$("#sceneNext")) await p.click("#sceneNext");
+    const w = await p.evaluate(() => document.scrollingElement.scrollWidth);
+    await c.close(); eq(w <= 360, true); eq(errs, []);
   });
 
   results.push("E2E: Logo");

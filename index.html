@@ -280,6 +280,33 @@ text.tnum { font-size: 6.5px; font-weight: 700; fill: var(--kc2); }
 .unit[data-ustate="locked"] { opacity: .7; }
 .unit .uhead { margin: 0 44px 6px 0; overflow-wrap: anywhere; }
 .unit ul { list-style: none; margin: 0; padding: 0; }
+/* Geschichte: Szenen als Sprechblasen */
+.scene { display: grid; gap: 10px; }
+.sline { display: flex; gap: 8px; align-items: flex-end; max-width: 92%; }
+.sline.me { margin-left: auto; flex-direction: row-reverse; }
+.sface { flex: 0 0 44px; width: 44px; height: 44px; display: grid; place-items: center; }
+.sface svg { width: 44px; height: 44px; }
+.sface.big, .sface.big svg { width: 72px; height: 72px; flex-basis: 72px; }
+.sbadge { width: 38px; height: 38px; border-radius: 50%; border: 2px solid var(--ink); display: grid; place-items: center; font-family: var(--font-jp-display); font-weight: 700; background: var(--sheet); }
+.sbub { position: relative; background: var(--sheet); border: 1px solid var(--rule); border-radius: 14px 14px 14px 4px; padding: 6px 12px 8px; min-width: 0; }
+.sline.me .sbub { background: var(--ai-soft); border-color: transparent; border-radius: 14px 14px 4px 14px; }
+.sname { margin: 0; font-size: .75rem; font-weight: 600; color: var(--ink-soft); }
+.sja { margin: 2px 0 0; font-size: 1.15rem; line-height: 1.9; overflow-wrap: anywhere; }
+.sro { margin: 0; font-size: .8rem; color: var(--ink-soft); }
+.trans { display: none; margin: 4px 0 0; font-size: .85rem; color: var(--ink-soft); border-top: 1px dashed var(--rule); padding-top: 4px; }
+.sline.show .trans { display: block; }
+.sbtns { display: flex; gap: 6px; margin-top: 4px; }
+.sbtns .say { width: 30px; height: 30px; font-size: .9rem; }
+.sask { border-top: 1px dashed var(--rule); padding-top: 10px; margin-top: 4px; }
+.sask p { margin: 0 0 8px; }
+.schoices { display: grid; gap: 8px; }
+.schoices .btn { display: grid; justify-items: start; text-align: left; padding: 8px 12px; }
+.schoices .btn .jp { font-size: 1.1rem; }
+.schoices .btn small { color: var(--ink-soft); font-size: .8rem; }
+.stype input { font-size: 1.1rem; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 8px; background: var(--sheet); color: var(--ink); min-width: 0; }
+.smsg { min-height: 1.4em; color: var(--bad); }
+.sdone { display: grid; justify-items: center; gap: 6px; text-align: center; }
+.sdone p { margin: 0; }
 .lrow { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px dashed var(--rule); }
 .lrow .btn { min-width: 100px; padding: 8px 10px; }
 .ulocked { margin: 0; }
@@ -435,6 +462,69 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     return esc(displayText(item, script));
   }
 
+  // ---------- Geschichte: Rōmaji ⇄ Kana, Furigana-Markup {Kanji|Lesung} ----------
+  var ROMA = {}, KANA_ROMA = {};
+  (function () {
+    var rows = { "": "あいうえお", k: "かきくけこ", g: "がぎぐげご", s: "さしすせそ", z: "ざじずぜぞ", t: "たちつてと", d: "だぢづでど", n: "なにぬねの",
+      h: "はひふへほ", b: "ばびぶべぼ", p: "ぱぴぷぺぽ", m: "まみむめも", r: "らりるれろ" }, v = "aiueo";
+    Object.keys(rows).forEach(function (c) { for (var i = 0; i < 5; i++) ROMA[c + v[i]] = rows[c][i]; });
+    "ya:や yu:ゆ yo:よ wa:わ wo:を shi:し chi:ち tsu:つ fu:ふ ji:じ zu:ず si:し ti:ち tu:つ hu:ふ zi:じ di:ぢ du:づ fa:ふぁ fi:ふぃ fe:ふぇ fo:ふぉ xtsu:っ ltsu:っ xa:ぁ xi:ぃ xu:ぅ xe:ぇ xo:ぉ"
+      .split(" ").forEach(function (p) { var x = p.split(":"); ROMA[x[0]] = x[1]; });
+    "ky:き sh:し ch:ち ny:に hy:ひ my:み ry:り gy:ぎ j:じ jy:じ by:び py:ぴ"
+      .split(" ").forEach(function (p) { var x = p.split(":"); ROMA[x[0] + "a"] = x[1] + "ゃ"; ROMA[x[0] + "u"] = x[1] + "ゅ"; ROMA[x[0] + "o"] = x[1] + "ょ"; });
+    // Rückrichtung nach Hepburn (wie die Wortdaten): spätere Einträge überschreiben frühere, darum Hepburn zuletzt
+    Object.keys(ROMA).forEach(function (r) { if (!/^(x|l|j?y|si|ti|tu|hu|zi|di|du)/.test(r) || /^(ya|yu|yo)$/.test(r)) KANA_ROMA[ROMA[r]] = r; });
+    "し:shi ち:chi つ:tsu ふ:fu じ:ji ぢ:ji づ:zu を:o じゃ:ja じゅ:ju じょ:jo てぃ:ti でぃ:di ぁ:a ぃ:i ぅ:u ぇ:e ぉ:o".split(" ").forEach(function (p) { var x = p.split(":"); KANA_ROMA[x[0]] = x[1]; });
+  })();
+  function romajiToKana(s, final) { // live beim Tippen: unfertige Reste bleiben stehen; final wandelt ein letztes n in ん
+    s = s.toLowerCase(); var out = "", i = 0, c, nx;
+    while (i < s.length) {
+      c = s[i]; nx = s[i + 1];
+      if (c === "-") { out += "ー"; i++; continue; }
+      if (c === "n" && !(nx && /[aiueoy]/.test(nx))) {
+        if (nx === "'") { out += "ん"; i += 2; continue; }
+        if (nx === undefined) { out += final ? "ん" : "n"; i++; continue; }
+        if (nx === "n") { out += "ん"; i += s[i + 2] && /[aiueoy]/.test(s[i + 2]) ? 1 : 2; continue; } // konnichiha → こんにちは
+        out += "ん"; i++; continue;
+      }
+      if (nx === c && /[bcdfghjkmpqrstvwxz]/.test(c) || c === "t" && nx === "c" && s[i + 2] === "h") { out += "っ"; i++; continue; }
+      var hit = null;
+      for (var L = 4; L > 0 && !hit; L--) if (ROMA[s.substr(i, L)]) hit = s.substr(i, L);
+      if (hit) { out += ROMA[hit]; i += hit.length; } else { out += c; i++; }
+    }
+    return out;
+  }
+  function kanaToRomaji(kana, plain) { // Hepburn wie die Wortdaten (きょう → kyō); plain: ohne Längenstriche, zum Zurücktippen
+    var k = toHira(kana), out = "", i = 0, r;
+    while (i < k.length) {
+      var c = k[i];
+      if (c === "っ") { r = KANA_ROMA[k.substr(i + 1, 2)] || KANA_ROMA[k[i + 1]] || ""; out += r.slice(0, 2) === "ch" ? "t" : r.charAt(0); i++; continue; }
+      if (c === "ん") { out += "n" + (/^[aiueoy]/.test(KANA_ROMA[k.substr(i + 1, 2)] || KANA_ROMA[k[i + 1]] || "") ? "'" : ""); i++; continue; }
+      if (c === "ー") { out += !plain && /[aiueo]$/.test(out) ? "\u0000" : "-"; i++; continue; }
+      if (KANA_ROMA[k.substr(i, 2)] && k.length > i + 1) { out += KANA_ROMA[k.substr(i, 2)]; i += 2; continue; }
+      out += KANA_ROMA[c] || c; i++;
+    }
+    out = out.replace(/([aiueo])\u0000/g, function (m, v) { return { a: "ā", i: "ī", u: "ū", e: "ē", o: "ō" }[v]; });
+    return plain ? out : out.replace(/o[ou]/g, "ō").replace(/uu/g, "ū");
+  }
+  var JA_MARK = /\{([^{}|]+)\|([^{}|]+)\}/g;
+  function jaParse(ja) {
+    var ruby = "", last = 0, m; JA_MARK.lastIndex = 0;
+    while ((m = JA_MARK.exec(ja))) { ruby += esc(ja.slice(last, m.index)) + "<ruby>" + esc(m[1]) + "<rt>" + esc(m[2]) + "</rt></ruby>"; last = JA_MARK.lastIndex; }
+    return { kanji: ja.replace(JA_MARK, "$1"), kana: ja.replace(JA_MARK, "$2"), ruby: ruby + esc(ja.slice(last)) };
+  }
+  function jaRomaji(kana) { // für Sätze: Partikel は/へ am Wortende → wa/e, japanische Satzzeichen → lateinische
+    // shortcut: Wörter, die auf は/へ enden (はは), werden als Partikel gelesen; Szenen-Texte meiden sie am Wortende, sonst Markup für Partikel einführen
+    var END = "(?=[\\s、。！？]|$)";
+    kana = kana.replace(new RegExp("(\\S)は" + END, "g"), "$1わ").replace(new RegExp("(\\S)へ" + END, "g"), "$1 え");
+    return kanaToRomaji(kana).replace(/[、。！？]\s*/g, function (m) { return { "、": ", ", "。": ". ", "！": "! ", "？": "? " }[m[0]]; }).replace(/\s+/g, " ").trim();
+  }
+  function jaShow(ja, script) {
+    var p = jaParse(ja);
+    return script === "furigana" ? p.ruby : esc(script === "kanji" ? p.kanji : script === "katakana" ? toKata(p.kana) : script === "romaji" ? jaRomaji(p.kana) : toHira(p.kana));
+  }
+  function normAnswer(s) { return romajiToKana(toHira(String(s)).toLowerCase(), true).replace(/[\s。、！？!?.,，]/g, ""); }
+
   function makeRng(seed) { // mulberry32 – für reproduzierbare Tests
     var a = seed >>> 0;
     return function () { a |= 0; a = a + 0x6D2B79F5 | 0; var t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -493,7 +583,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
   function passed(correct, total) { return total > 0 && correct / total >= PASS_RATE; }
 
   // Fortschritt: { unlocked: höchster offener Index, passed: {levelId: true}, best: {levelId: Prozent} }
-  function freshProgress() { return { unlocked: 0, passed: {}, best: {}, words: {}, path: {}, due: {}, xp: { total: 0, day: "", today: 0 }, goal: 30 }; }
+  function freshProgress() { return { unlocked: 0, passed: {}, best: {}, words: {}, path: {}, due: {}, xp: { total: 0, day: "", today: 0 }, goal: 30, scenes: {} }; }
 
   // ---------- Wörter lernen (Lernkartei nach Leitner) ----------
   // Jedes Wort liegt in Fach 0–4. Gewusst → ein Fach höher, nicht gewusst → zurück in Fach 0
@@ -531,7 +621,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
   // Jede Stufe ist in Lektionen zu 8 Objekten geteilt, je 4 Lektionen bilden eine Einheit mit Einheiten-Test.
   // Gelernte Wörter bekommen ein Fälligkeitsdatum (Abstand wächst mit dem Fach) und kommen als Wiederholung zurück.
   var LESSON_SIZE = 8, UNIT_LESSONS = 4, INTERVALS = [1, 3, 7, 14, 30], REVIEW_LEN = 10, REVIEW_NAG = 20, UNIT_TEST_LEN = 12;
-  var XP_LESSON = 10, XP_REVIEW = 5, XP_UNIT = 20, GOALS = [10, 30, 50], DEFAULT_GOAL = 30;
+  var XP_LESSON = 10, XP_REVIEW = 5, XP_UNIT = 20, XP_SCENE = 10, GOALS = [10, 30, 50], DEFAULT_GOAL = 30;
   var pathCache = {};
   function hashStr(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return h; }
   function pathItems(levelId) { // Kana in Originalreihenfolge (Reihen bauen aufeinander auf), Wörter fest gemischt statt alphabetisch
@@ -622,6 +712,8 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     if (pr.path && typeof pr.path === "object") Object.keys(pr.path).forEach(function (k) { var v = pr.path[k]; if (levelIndex(k) >= 0 && v && typeof v === "object") path[k] = { l: num(v.l), u: num(v.u) }; });
     if (pr.due && typeof pr.due === "object") Object.keys(pr.due).forEach(function (k) { if (typeof pr.due[k] === "string" && /^\d{4}-\d\d-\d\d$/.test(pr.due[k])) due[k] = pr.due[k]; });
     pr.path = path; pr.due = due;
+    var scenes = {}; if (pr.scenes && typeof pr.scenes === "object") Object.keys(pr.scenes).forEach(function (k) { if (pr.scenes[k] === true) scenes[k] = true; });
+    pr.scenes = scenes;
     var x = pr.xp; pr.xp = x && typeof x === "object" ? { total: num(x.total), day: typeof x.day === "string" ? x.day : "", today: num(x.today) } : { total: 0, day: "", today: 0 };
     if (GOALS.indexOf(pr.goal) < 0) pr.goal = DEFAULT_GOAL;
     return pr;
@@ -646,7 +738,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     var pr = d && normalizeProgress(d.progress);
     if (!pr) { S.backupMsg = "Dieser Code lässt sich nicht lesen – prüfe, ob er vollständig kopiert wurde. Dein Fortschritt bleibt unverändert."; return false; }
     S.progress = pr; if (SCRIPTS.some(function (x) { return x.id === d.script; })) S.script = d.script;
-    S.quiz = null; S.round = null; S.lesson = null; S.backupMsg = "Fortschritt geladen.";
+    S.quiz = null; S.round = null; S.lesson = null; S.scene = null; S.backupMsg = "Fortschritt geladen.";
     save(); return true;
   }
   function renderBackup() {
@@ -936,6 +1028,58 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     "Alle Silben sind etwa gleich lang. Sprich gleichmäßig wie ein Metronom, dann klingst du gleich natürlicher."] };
   TEAM.kuro = { name: "Kuro", role: "bringt das Wort des Tages", tips: [] };
   var TEAM_ORDER = ["hana", "neji", "mochi", "tetsu", "oto", "kuro"];
+
+  // ---------- Geschichte: Szenen im Lernpfad ----------
+  // SCENES["<stufe>-<einheit>"] = { title, cast, steps: [{who, ja, de} | {ask, choices, right, wrong?} | {ask, type: [hiragana]}] }
+  // ja: Japanisch mit Furigana-Markup {Kanji|Lesung}; Texte von Claude, nicht muttersprachlich geprüft
+  var EXTRAS = { tenin: { name: "Verkäuferin", mark: "店" }, ekiin: { name: "Bahnhofspersonal", mark: "駅" }, isha: { name: "Ärztin", mark: "医" },
+    sensei: { name: "Lehrerin", mark: "先" }, tomodachi: { name: "Yui", mark: "友" }, cook: { name: "Koch", mark: "料" } };
+  var SCENES = {
+    "kana-0": { title: "Ankunft", cast: ["kuro", "tetsu"], steps: [
+      { who: "kuro", ja: "かあ！ こんにちは！", de: "Krah! Hallo!" },
+      { ask: "Du bist gerade in Tokio gelandet. Eine Krähe mit Botentasche grüßt dich. Grüß zurück: „Hallo!“",
+        choices: ["こんにちは！", "さようなら！", "おやすみなさい！"], right: 0, wrong: "„さようなら“ heißt „Auf Wiedersehen“ – du bist doch gerade erst angekommen!" },
+      { who: "kuro", ja: "くろ です。 てがみ です！", de: "Ich bin Kuro. Ein Brief für dich!" },
+      { ask: "Bedank dich bei Kuro für den Brief.",
+        choices: ["いただきます！", "ありがとう！", "はじめまして！"], right: 1, wrong: "„いただきます“ sagt man vor dem Essen. Kuro ist kein Snack. Krah!" },
+      { who: "tetsu", ja: "ようこそ、 にほんへ！ みせで まって います。", de: "(im Brief) Willkommen in Japan! Ich warte im Laden auf dich. – Tetsu" },
+      { who: "kuro", ja: "あそこに でぐちが あります。", de: "Dort drüben ist der Ausgang." },
+      { ask: "Über den Türen hängen Schilder. Welches heißt „Ausgang“?",
+        choices: ["いりぐち", "でぐち", "といれ"], right: 1, wrong: "Das ist nicht der Ausgang – Kuro hat es gerade gesagt: でぐち." },
+      { who: "kuro", ja: "えきで ねじが まって います。", de: "Am Bahnhof wartet Neji auf dich." },
+      { ask: "Kuro fliegt los. Verabschiede dich: „Bis dann!“",
+        choices: ["はじめまして！", "いただきます！", "じゃあ、またね！"], right: 2, wrong: "„はじめまして“ sagt man beim ersten Treffen – das war vorhin." },
+      { who: "kuro", ja: "かあ！ またね！", de: "Krah! Bis dann!" }
+    ] }
+  };
+  function sceneKey(levelId, unitIdx) { return levelId + "-" + unitIdx; }
+  function sceneProblems() { // Datenprüfung für Tests: leere Liste = alle Szenen in Ordnung
+    var out = [], KANJI = /[一-龯]/;
+    Object.keys(SCENES).forEach(function (key) {
+      var sc = SCENES[key], kana = key.indexOf("kana-") === 0, lines = 0, asks = 0, p = function (m) { out.push(key + ": " + m); };
+      var jaOk = function (ja, where) { var x = jaParse(ja); if (/[{}|]/.test(x.kanji)) p(where + " Markup kaputt"); if (kana && KANJI.test(x.kanji)) p(where + " Kanji in Kana-Szene"); };
+      (sc.steps || []).forEach(function (st, i) {
+        if (st.ask) {
+          asks++;
+          if (st.choices) {
+            if (!(st.right >= 0 && st.right < st.choices.length)) p(i + " right ungültig");
+            if (st.choices.length < 2 || st.choices.length > 4 || st.choices.some(function (c, j) { return st.choices.indexOf(c) !== j; })) p(i + " Antworten doppelt oder Anzahl falsch");
+            st.choices.forEach(function (c) { jaOk(c, i); });
+          } else if (st.type) {
+            if (kana || !/^n5-([7-9]|1\d|2[01])$/.test(key)) p(i + " Tippfrage hier nicht erlaubt");
+            st.type.forEach(function (x) { if (!/^[ぁ-んー]+$/.test(x) || romajiToKana(kanaToRomaji(x, true), true) !== x) p(i + " nicht tippbar: " + x); });
+          } else p(i + " Frage ohne Antworten");
+        } else {
+          lines++;
+          if (st.who !== "du" && !TEAM[st.who] && !EXTRAS[st.who]) p(i + " unbekannter Sprecher " + st.who);
+          if (typeof st.ja !== "string" || typeof st.de !== "string") p(i + " ja/de fehlt"); else jaOk(st.ja, i);
+        }
+      });
+      if (lines < 6 || lines > 12) p(lines + " Zeilen (6–12)");
+      if (asks < 3 || asks > 5) p(asks + " Fragen (3–5)");
+    });
+    return out;
+  }
   function wordOfDay(l) { // jeden Tag ein anderes Wort pro Stufe, am selben Tag immer dasselbe
     var key = dayStr(0) + l.id, h = 5381;
     for (var i = 0; i < key.length; i++) h = (h * 33 + key.charCodeAt(i)) >>> 0;
@@ -1026,7 +1170,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     if (S.tab === "learn") html += learnHTML(l);
     else if (S.tab === "words") html += wordsHTML(l);
     else if (S.tab === "kanji") html += kanjiTabHTML(l);
-    else if (S.tab === "path") html += S.lesson && S.lesson.level === l.id ? lessonHTML(l) : pathHTML(l);
+    else if (S.tab === "path") html += S.scene && S.scene.level === l.id ? sceneHTML(l) : S.lesson && S.lesson.level === l.id ? lessonHTML(l) : pathHTML(l);
     else html += quizHTML(l, st);
     html += "</div>";
     $("panel").innerHTML = html;
@@ -1123,6 +1267,64 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     save();
   }
   function pathItemLabel(l, x) { return l.kana ? x.kana : displayText(x, S.script === "furigana" ? "kanji" : S.script); }
+  // S.scene = { level, unit, key, i: nächster Schritt, log: [{who, ja, de}], off: {Antwort: true}, tries, reveal, msg, tr: {Zeile: true}, done }
+  function startScene(levelId, unitIdx) {
+    var key = sceneKey(levelId, unitIdx);
+    S.scene = { level: levelId, unit: unitIdx, key: key, i: 0, log: [], off: {}, tries: 0, reveal: false, msg: "", tr: {}, done: false };
+    sceneNext();
+  }
+  function sceneNext() {
+    var sc = S.scene, steps = SCENES[sc.key].steps, st = steps[sc.i];
+    if (!st) return finishScene();
+    if (st.ask) { if (!sc.reveal) return; sceneSolved(st.type[0]); return; }
+    sc.log.push(st); sc.i++;
+  }
+  function sceneSolved(ja) { var sc = S.scene; sc.log.push({ who: "du", ja: ja }); sc.i++; sc.off = {}; sc.tries = 0; sc.reveal = false; sc.msg = ""; }
+  function sceneChoose(k) {
+    var sc = S.scene, st = SCENES[sc.key].steps[sc.i];
+    if (k === st.right) return sceneSolved(st.choices[k]);
+    sc.off[k] = true; sc.msg = st.wrong || "Hm, das passt hier nicht ganz. Versuch es nochmal.";
+  }
+  function sceneType(text) {
+    var sc = S.scene, st = SCENES[sc.key].steps[sc.i], n = normAnswer(text);
+    if (!n || sc.reveal) return;
+    if (st.type.some(function (x) { return normAnswer(x) === n; })) return sceneSolved(st.type[0]);
+    sc.tries++;
+    if (sc.tries >= 2) { sc.reveal = true; sc.msg = "Die Lösung ist: " + st.type[0] + " (" + kanaToRomaji(st.type[0]) + ")"; }
+    else sc.msg = "Noch nicht ganz – versuch es nochmal. Du kannst in Rōmaji tippen, es wird automatisch zu Hiragana.";
+  }
+  function finishScene() {
+    var sc = S.scene; sc.done = true;
+    S.progress.scenes[sc.key] = true; S.progress = addXp(S.progress, XP_SCENE, dayStr(0)); touchDay(); save();
+  }
+  function sceneLineHTML(st, idx, kana) {
+    var me = st.who === "du", tm = TEAM[st.who], ex = EXTRAS[st.who], p = jaParse(st.ja);
+    var face = me ? "" : '<span class="sface" aria-hidden="true">' + (tm ? teamSVG(st.who, "happy") : '<span class="sbadge jp">' + ex.mark + "</span>") + "</span>";
+    return '<div class="sline' + (me ? " me" : "") + (S.scene.tr[idx] ? " show" : "") + '">' + face + '<div class="sbub"><p class="sname">' + (me ? "Du" : tm ? tm.name : ex.name) + "</p>" +
+      '<p class="sja jp">' + jaShow(st.ja, S.script) + "</p>" + (kana && S.script !== "romaji" ? '<p class="sro">' + esc(jaRomaji(p.kana)) + "</p>" : "") +
+      (st.de ? '<p class="trans">' + esc(st.de) + "</p>" : "") + '<span class="sbtns">' + sayBtn(p.kana) +
+      (st.de ? '<button type="button" class="say" data-tr="' + idx + '" aria-expanded="' + !!S.scene.tr[idx] + '" aria-label="Übersetzung zeigen" title="Übersetzung">ⓘ</button>' : "") + "</span></div></div>";
+  }
+  function sceneHTML(l) {
+    var sc = S.scene, data = SCENES[sc.key], st = data.steps[sc.i], kana = !!l.kana;
+    var html = '<div class="row" style="margin:0 0 8px"><b class="grow">Einheit ' + (sc.unit + 1) + " · Szene: " + esc(data.title) + "</b>" + (sc.done ? "" : '<button type="button" class="btn" id="sceneQuit">Abbrechen</button>') + "</div>";
+    if (sc.done) return html + '<div class="info sdone"><span class="sface big" aria-hidden="true">' + teamSVG(data.cast[0], "cheer") + '</span><p><b>Szene geschafft!</b> +' + XP_SCENE + " XP</p>" +
+      '<button type="button" class="btn primary" id="sceneDone">Weiter im Pfad</button></div>';
+    html += '<div class="scene">' + sc.log.map(function (x, i) { return sceneLineHTML(x, i, kana); }).join("");
+    if (st && st.ask) {
+      html += '<div class="sask"><p class="label">Du bist dran</p><p>' + esc(st.ask) + "</p>";
+      if (st.choices) html += '<div class="schoices">' + st.choices.map(function (c, k) {
+        return '<button type="button" class="btn" data-sc="' + k + '"' + (sc.off[k] ? " disabled" : "") + '><span class="jp">' + jaShow(c, S.script) + "</span>" +
+          (kana && S.script !== "romaji" ? '<small class="sro">' + esc(jaRomaji(jaParse(c).kana)) + "</small>" : "") + "</button>";
+      }).join("") + "</div>";
+      else html += '<div class="row stype"><input id="sceneInput" class="grow jp" lang="ja" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="auf Japanisch, z. B. nihyaku" aria-label="Antwort auf Japanisch"' + (sc.reveal ? " disabled" : "") + '>' +
+        '<button type="button" class="btn primary" id="sceneSend"' + (sc.reveal ? " disabled" : "") + ">Prüfen</button></div>";
+      html += '<p id="sceneMsg" role="status" class="smsg">' + esc(sc.msg) + "</p>";
+      if (sc.reveal) html += '<button type="button" class="btn primary" id="sceneNext">Weiter</button>';
+      html += "</div>";
+    } else html += '<div class="row" style="justify-content:flex-end"><button type="button" class="btn primary" id="sceneNext">Weiter</button></div>';
+    return html + "</div>";
+  }
   function pathHTML(l) {
     var today = dayStr(0), xp = S.progress.xp, now = xp.day === today ? xp.today : 0, goal = S.progress.goal;
     var due = dueItems(S.progress, l.id, today).length, units = pathUnits(l.id), s = pathState(S.progress, l.id);
@@ -1140,6 +1342,10 @@ footer { color: var(--ink-soft); font-size: .78rem; }
         '<p class="uhead"><b>Einheit ' + (u + 1) + '</b> <span class="muted jp">' + esc(preview) + " …</span></p>";
       if (u > cur && lessonStatus(S.progress, l.id, u, 0) === "locked") { html += '<p class="muted ulocked">' + unit.lessons.length + (unit.lessons.length === 1 ? " Lektion" : " Lektionen") + " und Einheiten-Test · gesperrt</p></li>"; continue; }
       html += "<ul>";
+      var sk = sceneKey(l.id, u);
+      if (SCENES[sk]) { var sd = S.progress.scenes[sk] ? "done" : "new";
+        html += '<li class="lrow" data-sstate="' + sd + '"><span class="lmark" aria-hidden="true">' + ico(sd === "done" ? "check" : "play") + '</span><span class="grow">Szene: ' + esc(SCENES[sk].title) + ' <span class="muted">· Geschichte</span></span>' +
+          '<button type="button" class="btn' + (sd === "new" ? " primary" : "") + '" id="scene-' + u + '" data-scene="' + u + '" data-sstate="' + sd + '">' + (sd === "done" ? "Nochmal" : "Spielen") + "</button></li>"; }
       unit.lessons.forEach(function (ls, li) {
         var st = lessonStatus(S.progress, l.id, u, li);
         html += '<li class="lrow" data-lstate="' + st + '"><span class="lmark" aria-hidden="true">' + ico(st === "done" ? "check" : st === "open" ? "open" : "lock") + '</span><span class="grow">Lektion ' + (li + 1) + ' <span class="muted">· ' + ls.length + (l.kana ? " Zeichen" : " Wörter") + "</span></span>" +
@@ -1609,6 +1815,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
   }
 
   document.addEventListener("keydown", function (e) {
+    if (e.target.id === "sceneInput" && e.key === "Enter" && !e.isComposing) { e.preventDefault(); $("sceneSend").click(); return; }
     if (!S.kanji && !S.trace) return;
     if (e.key === "Escape") { S.kanji = null; S.trace = null; renderKanji(); return; }
     if (e.key === "Tab") { // Tastatur bleibt im geöffneten Kanji-Fenster
@@ -1639,6 +1846,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     e.target.files[0].text().then(function (txt) { if (importBackup(txt)) render(); renderBackup(); });
   });
   document.addEventListener("input", function (e) {
+    if (e.target.id === "sceneInput") { if (!e.isComposing) e.target.value = romajiToKana(e.target.value, false); return; } // Rōmaji → Hiragana beim Tippen
     if (e.target.id !== "wlSearch") return;
     S.wlQuery = e.target.value; S.wlLimit = WL_PAGE;
     refreshWordlist(currentLevel());
@@ -1692,7 +1900,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     var l = currentLevel();
     if (t.dataset.script) { S.script = t.dataset.script; if (S.quiz && !S.quiz.isTest) S.quiz = null; save(); render(); return; }
     if (t.dataset.level) {
-      S.wlQuery = ""; S.wlLimit = WL_PAGE; S.level = t.dataset.level; S.card = 0; S.flipped = false; S.order = null; S.quiz = null; S.lesson = null; S.pathShow = null;
+      S.wlQuery = ""; S.wlLimit = WL_PAGE; S.level = t.dataset.level; S.card = 0; S.flipped = false; S.order = null; S.quiz = null; S.lesson = null; S.scene = null; S.pathShow = null;
       var locked = levelState(S.progress, levelIndex(S.level)) === "locked"; S.tab = locked ? "test" : "learn";
       if (locked) teamSay("neji", "think", "Diese Stufe ist noch gesperrt. Kannst du sie schon? Dann mach direkt den Einstufungstest – ab 80 % ist sie frei.");
       else kuroSay(currentLevel());
@@ -1702,10 +1910,16 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     if (t.dataset.dir) { S.wordDir = t.dataset.dir; save(); render(); return; }
     if (t.dataset.tab) {
       if (S.quiz && S.quiz.isTest && !S.quiz.done && t.dataset.tab !== "test") S.quiz = null; // Test abbrechen, sonst könnte man nachschlagen
-      if (t.dataset.tab !== "path") S.lesson = null; // Lektion abbrechen, wenn man den Pfad verlässt
+      if (t.dataset.tab !== "path") { S.lesson = null; S.scene = null; } // Lektion abbrechen, wenn man den Pfad verlässt
       S.tab = t.dataset.tab; if (S.quiz && S.quiz.done) S.quiz = null; render(); return;
     }
     if (t.dataset.lk !== undefined) { if (S.lesson && S.lesson.answered === null && !S.lesson.done) { lessonAnswer(+t.dataset.lk); render(); } return; }
+    if (t.dataset.scene !== undefined) { startScene(S.level, +t.dataset.scene); render(); return; }
+    if (t.dataset.sc !== undefined) { if (S.scene && !S.scene.done) { sceneChoose(+t.dataset.sc); render(); } return; }
+    if (t.dataset.tr !== undefined) { S.scene.tr[t.dataset.tr] = !S.scene.tr[t.dataset.tr]; render(); return; }
+    if (t.id === "sceneSend") { sceneType($("sceneInput").value); render(); var si = $("sceneInput"); if (si && !si.disabled) si.focus(); return; }
+    if (t.id === "sceneNext") { sceneNext(); render(); var sn = $("sceneNext") || $("sceneInput") || $("sceneDone"); if (sn) sn.focus(); return; }
+    if (t.id === "sceneQuit" || t.id === "sceneDone") { S.scene = null; render(); return; }
     if (t.dataset.goal) { S.progress.goal = +t.dataset.goal; save(); render(); return; }
     if (t.dataset.lesson) { var lp = t.dataset.lesson.split("-"); startLesson("lesson", +lp[0], +lp[1]); render(); return; }
     if (t.dataset.unittest) { startLesson("unit", +t.dataset.unittest); render(); return; }
@@ -1737,7 +1951,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       case "goNext": S.level = LEVELS[levelIndex(l.id) + 1].id; S.tab = "learn"; S.quiz = null; S.card = 0; S.order = null; S.flipped = false; S.wlQuery = ""; S.wlLimit = WL_PAGE; save(); break;
       case "resetBtn": S.confirmReset = true; break;
       case "confirmNo": S.confirmReset = false; break;
-      case "confirmYes": S.progress = freshProgress(); S.level = "kana"; S.tab = "learn"; S.quiz = null; S.round = null; S.lesson = null; S.card = 0; S.order = null; S.flipped = false; S.wlQuery = ""; S.confirmReset = false; save(); break;
+      case "confirmYes": S.progress = freshProgress(); S.level = "kana"; S.tab = "learn"; S.quiz = null; S.round = null; S.lesson = null; S.scene = null; S.card = 0; S.order = null; S.flipped = false; S.wlQuery = ""; S.confirmReset = false; save(); break;
       default:
         if (t.dataset.k !== undefined && S.quiz && S.quiz.answered === null) {
           var q = S.quiz, k = +t.dataset.k, cur = q.qs[q.i];
@@ -1769,6 +1983,8 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     KDATA: KDATA, kanjiExplain: kanjiExplain, kanjiWithComp: kanjiWithComp, kanjiIn: kanjiIn, kNode: kNode, kunShow: kunShow, itemSummary: itemSummary,
     KANA_PATHS: KANA_PATHS, judgeStroke: judgeStroke, samplePath: samplePath,
     startWordRound: startWordRound, answerWord: answerWord, normalizeProgress: normalizeProgress,
+    romajiToKana: romajiToKana, kanaToRomaji: kanaToRomaji, jaRomaji: jaRomaji, jaParse: jaParse, jaShow: jaShow, normAnswer: normAnswer,
+    SCENES: SCENES, EXTRAS: EXTRAS, sceneKey: sceneKey, sceneProblems: sceneProblems,
     pathItems: pathItems, pathUnits: pathUnits, lessonStatus: lessonStatus, unitTestStatus: unitTestStatus, finishLesson: finishLesson, scheduleWord: scheduleWord,
     dueItems: dueItems, applyUnitTest: applyUnitTest, addXp: addXp, addDays: addDays, knownCount: knownCount, WORDS_PER_ROUND: WORDS_PER_ROUND,
     _state: function () { return S; } }; // _state nur für automatisierte Tests
