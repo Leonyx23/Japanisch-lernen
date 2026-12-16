@@ -113,7 +113,7 @@ header.top h1 small { display: block; font-family: var(--font-body); font-size: 
 .step[aria-current="true"] { border-color: var(--ai); box-shadow: inset 0 0 0 1px var(--ai); opacity: 1; }
 .hanko { position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border: 2px solid var(--shu); color: var(--shu); border-radius: 50%; display: grid; place-items: center; font-family: var(--font-jp-display); font-weight: 700; font-size: .72rem; transform: rotate(-12deg); }
 
-.panel { background: var(--sheet); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; }
+.panel { background: var(--sheet); border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; overflow: clip; } /* clip statt hidden: sonst klebt die Szenen-Kulisse nicht oben */
 .panel-head { padding: 16px 18px 0; display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 8px; }
 .panel-head h2 { margin: 0; font-size: 1.15rem; text-wrap: balance; }
 .panel-head p { margin: 0; color: var(--ink-soft); font-size: .85rem; }
@@ -281,7 +281,8 @@ text.tnum { font-size: 6.5px; font-weight: 700; fill: var(--kc2); }
 .unit .uhead { margin: 0 44px 6px 0; overflow-wrap: anywhere; }
 .unit ul { list-style: none; margin: 0; padding: 0; }
 /* Geschichte: Szenen als Sprechblasen */
-.sart { margin: 0 0 12px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--rule); line-height: 0; }
+.sart { margin: 0 0 12px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--rule); line-height: 0;
+  position: sticky; top: 8px; z-index: 3; box-shadow: 0 6px 14px -8px rgba(59, 42, 28, .45); } /* Bild bleibt beim Weiterlesen oben stehen */
 .sart svg { width: 100%; height: auto; display: block; }
 /* Pop-up-Buch: Karten klappen von hinten nach vorn auf (Überschwingen), Schild fällt an Schnüren, danach leises Leben */
 .pcard, .sdrop, .sswing, .ssway, .splane, .sbird, .sdrift { transform-box: fill-box; }

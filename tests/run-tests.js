@@ -1192,6 +1192,14 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     while (!(await p.$("#sceneDone")) && g++ < 40) { if (await p.$("#sceneNext")) await p.click("#sceneNext"); else { const st = await p.evaluate(() => { const sc = window.NihongoStufen._state().scene; return window.NihongoStufen.SCENES[sc.key].steps[sc.i]; }); await p.click('[data-sc="' + st.right + '"]'); } if (!(await p.$("#sceneDone"))) seen.add(await who()); }
     await c.close(); eq([first > 0, seen.size > 1, seen.has(0)], [true, true, false]); eq(errs, []);
   });
+  await test("Kulisse bleibt beim Weiterlesen oben im Bild (Handy)", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.setViewportSize({ width: 390, height: 844 });
+    await p.click("#tab-path"); await p.click("#scene-0");
+    for (let k = 0; k < 8 && !(await p.$("#sceneDone")); k++) { if (await p.$("#sceneNext")) await p.click("#sceneNext"); else { const st = await p.evaluate(() => { const sc = window.NihongoStufen._state().scene; return window.NihongoStufen.SCENES[sc.key].steps[sc.i]; }); await p.click('[data-sc="' + st.right + '"]'); } }
+    const r = await p.evaluate(() => [scrollY > 300, document.querySelector(".sart").getBoundingClientRect().top]);
+    await c.close(); eq([r[0], r[1] >= 0 && r[1] < 20], [true, true]); eq(errs, []);
+  });
   await test("Lese-Fragen in Kana-Szenen zeigen kein Rōmaji unter den Antworten", async () => {
     const { c, p, errs } = await freshPage();
     await p.click("#tab-path"); await p.click("#scene-0");
