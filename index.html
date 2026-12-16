@@ -292,13 +292,13 @@ text.tnum { font-size: 6.5px; font-weight: 700; fill: var(--kc2); }
 .sswing { transform-origin: 50% 0; animation: swing 2.2s ease-out calc(var(--d) + .5s - var(--t)) both; }
 @keyframes swing { 0% { transform: rotate(0); } 15% { transform: rotate(5deg); } 35% { transform: rotate(-3.5deg); } 55% { transform: rotate(2deg); } 75% { transform: rotate(-1deg); } 100% { transform: rotate(0); } }
 .ssway { transform-origin: 50% 100%; animation: sway 3.4s ease-in-out calc(-1 * var(--t)) infinite alternate; }
-@keyframes sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
-.sdrift { animation: drift 30s linear calc(-1 * var(--t)) infinite alternate; }
-@keyframes drift { to { transform: translateX(-26px); } }
-.splane { animation: takeoff 14s cubic-bezier(.45, 0, .55, 1) calc(2.2s - var(--t)) infinite backwards; }
+@keyframes sway { from { transform: rotate(-5deg); } to { transform: rotate(5deg); } }
+.sdrift { animation: drift 16s ease-in-out calc(-1 * var(--t)) infinite alternate; }
+@keyframes drift { to { transform: translateX(-60px); } }
+.splane { animation: takeoff 9s cubic-bezier(.45, 0, .55, 1) calc(2.2s - var(--t)) infinite backwards; }
 @keyframes takeoff { 0% { transform: translate(370px, 76px); } 45% { transform: translate(170px, 76px); } 100% { transform: translate(-110px, 10px) rotate(10deg); } }
 .sbird { animation: glide 9s ease-in-out calc(-1 * var(--t)) infinite alternate; }
-@keyframes glide { from { transform: translate(-40px, 6px); } to { transform: translate(30px, -4px); } }
+@keyframes glide { from { transform: translate(-70px, 8px); } to { transform: translate(50px, -6px); } }
 .sbird .wdown { animation: flapb .5s steps(1) infinite; } .sbird .wup { animation: flapa .5s steps(1) infinite; }
 @keyframes flapa { 50% { opacity: 0; } } @keyframes flapb { 0% { opacity: 0; } 50% { opacity: 1; } }
 .sgrain { mix-blend-mode: multiply; pointer-events: none; }
@@ -307,7 +307,7 @@ text.tnum { font-size: 6.5px; font-weight: 700; fill: var(--kc2); }
 @keyframes steam { 0% { transform: translateY(4px); opacity: 0; } 30% { opacity: .85; } 100% { transform: translateY(-16px); opacity: 0; } }
 .sglow { animation: glow 2.6s ease-in-out calc(var(--o, 0s) - var(--t)) infinite alternate; } @keyframes glow { from { opacity: .55; } to { opacity: 1; } }
 .sblink { animation: blink 1.6s steps(1) calc(var(--o, 0s) - var(--t)) infinite; } @keyframes blink { 50% { opacity: .2; } }
-.sbob { animation: bob 1.8s ease-in-out calc(var(--o, 0s) - var(--t)) infinite alternate; } @keyframes bob { to { transform: translateY(-2.5px); } }
+.sbob { animation: bob 1.8s ease-in-out calc(var(--o, 0s) - var(--t)) infinite alternate; } @keyframes bob { to { transform: translateY(-5px); } }
 .sspin { transform-box: view-box; animation: spin 24s linear calc(-1 * var(--t)) infinite; } @keyframes spin { to { transform: rotate(360deg); } }
 .sfire { transform-origin: center; animation: fire 3.3s ease-out calc(var(--o, 0s) - var(--t)) infinite; } @keyframes fire { 0% { transform: scale(.1); opacity: 0; } 10% { opacity: 1; } 60% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.15); opacity: 0; } }
 .ssnow { animation: snow 7s linear calc(var(--o, 0s) - var(--t)) infinite; } @keyframes snow { from { transform: translate(0, 0); } to { transform: translate(10px, 150px); } }
@@ -317,7 +317,13 @@ text.tnum { font-size: 6.5px; font-weight: 700; fill: var(--kc2); }
 .srain { animation: rain .6s linear infinite; } @keyframes rain { from { transform: translate(0, -20px); } to { transform: translate(-8px, 20px); } }
 .sappear { animation: appear .5s ease-out calc(var(--d) - var(--t)) both; } @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
 .sbell { animation: bell 4s ease-in-out calc(1.5s - var(--t)) infinite; } @keyframes bell { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(6deg); } 82% { transform: rotate(-4deg); } 92% { transform: rotate(2deg); } }
-@media (prefers-reduced-motion: reduce) { .sart * { animation: none !important; } .sbird .wdown { opacity: 0; } }
+.scam { transform-box: view-box; transform-origin: 50% 60%; animation: cam 14s ease-in-out calc(-1 * var(--t)) infinite alternate; }
+@keyframes cam { from { transform: scale(1) translate(4px, 0); } to { transform: scale(1.08) translate(-6px, -2px); } }
+.sactor { transform-box: fill-box; transform-origin: 50% 100%; animation: actorin .55s cubic-bezier(.34, 1.56, .64, 1) calc(-1 * var(--ta)) both; }
+@keyframes actorin { 0% { transform: translateY(18px) scaleY(.2); } 100% { transform: none; } }
+.sactor > g { transform-box: fill-box; transform-origin: 50% 100%; animation: breathe 1.3s ease-in-out calc(-1 * var(--t)) infinite alternate; }
+@keyframes breathe { to { transform: scale(1.03, .96); } }
+@media (prefers-reduced-motion: reduce) { .sart *:not(.sglow):not(.sblink) { animation: none !important; } .sbird .wdown { opacity: 0; } } /* sanftes Leuchten bleibt */
 @media (prefers-color-scheme: dark) { .sart svg { filter: brightness(.88); } }
 .scene { display: grid; gap: 10px; }
 .sline { display: flex; gap: 8px; align-items: flex-end; max-width: 92%; }
@@ -1575,7 +1581,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       popCard(0.65, R(14, 96, 96, 22, "#f7f7f2", o) + R(14, 104, 62, 14, "#7e9cc9", o) + R(80, 92, 26, 10, "#fff", o) + P("M14 118v8M110 118v8", "", o));
   }
   var SCENERY_MORE = {
-    station: { label: "Pop-up-Bild eines Bahnsteigs: Dach, Stadt im Hintergrund, ein Zug fährt ein und wieder ab, Schild うえの", svg: function (o) {
+    station: { stage: 250, label: "Pop-up-Bild eines Bahnsteigs: Dach, Stadt im Hintergrund, ein Zug fährt ein und wieder ab, Schild うえの", svg: function (o) {
       var ink = TEAM_INK;
       return R(0, 0, 360, 140, "#cfe1ec") +
         popCard(0, P("M0 80V58h30v-12h26v34h18V40h30v40h24V52h34v28h26V44h28v36h20V60h40v20h30V48h34v32Z", "#a8b5c3")) +
@@ -1647,7 +1653,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
         popCard(0.6, tree(140, 76, "#8fb07d", o), "ssway") + popCard(0.65, tree(226, 76, "#7d9a6e", o), "ssway") +
         popCard(0.8, person(110, 98, "#c8553d", o), "sbob") + popCard(0.9, person(258, 98, "#2f4a8a", o), "sbob");
     } },
-    rain: { label: "Pop-up-Bild einer Straße im Regen: graue Häuser, Leute mit Schirmen, Hortensien, Pfützen, fallender Regen", svg: function (o) {
+    rain: { stage: 18, label: "Pop-up-Bild einer Straße im Regen: graue Häuser, Leute mit Schirmen, Hortensien, Pfützen, fallender Regen", svg: function (o) {
       return R(0, 0, 360, 140, "#b9c3cc") +
         popCard(0, P("M0 90V40h40V26h50v64h20V34h60v56h30V20h56v70h24V44h40v46h40V32h40v58Z", "#8f9ba6")) +
         popCard(0.2, R(20, 50, 8, 8, "#f2d27a") + R(60, 40, 8, 8, "#f2d27a") + R(126, 50, 8, 8, "#f2d27a") + R(214, 36, 8, 8, "#f2d27a") + R(300, 54, 8, 8, "#f2d27a")) +
@@ -1657,7 +1663,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
         popCard(0.8, C(318, 108, 12, "#8fa6d6", o) + C(336, 112, 10, "#a98fd0", o) + C(300, 114, 10, "#a98fd0", o) + C(326, 96, 9, "#b9c9e8", o) + P("M292 124h52", "", ' stroke="#5d7a50" stroke-width="5"')) +
         G("srain", Array.apply(null, Array(36)).map(function (_, i) { var x = (i * 37) % 380 - 10, y = (i * 23) % 140 - 20; return P("M" + x + " " + y + "l-4 10", "", ' stroke="#eef3f8" stroke-width="1.5" stroke-linecap="round" opacity=".8"'); }).join(""));
     } },
-    clothes: { label: "Pop-up-Bild eines Kleidungsgeschäfts: Kleiderstange mit bunten Pullovern und Hemden, Spiegel, Preisschild", svg: function (o) {
+    clothes: { stage: 196, label: "Pop-up-Bild eines Kleidungsgeschäfts: Kleiderstange mit bunten Pullovern und Hemden, Spiegel, Preisschild", svg: function (o) {
       var shirt = function (x, c, d) { return '<g class="ssway" style="transform-origin:' + x + 'px 38px">' + popCard(d, P("M" + (x - 16) + " 46l10-8h12l10 8-5 8-5-3v30h-22v-30l-5 3Z", c, o)) + "</g>"; };
       return R(0, 0, 360, 140, "#f1e6df") +
         popCard(0, R(258, 16, 64, 80, "#cfe1ec", o + ' rx="6"') + P("M270 30l14-10M276 46l26-18", "", ' stroke="#fff" stroke-width="4" stroke-linecap="round"')) +
@@ -1667,7 +1673,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
         popCard(0.8, R(274, 104, 40, 24, "#f7f7f2", o + ' rx="3"') + T(294, 121, 10, "#c8553d", "SALE", "middle")) +
         hang(1, [76, 126], 6, R(66, 6, 70, 22, "#2a2a2a", o + ' rx="3"') + T(101, 23, 12, "#f7f7f2", "ふく", "middle"));
     } },
-    clinic: { label: "Pop-up-Bild einer Arztpraxis: Liege mit Vorhang, Schreibtisch mit Monitor und Herzlinie, Medizinregal, Pflanze", svg: function (o) {
+    clinic: { stage: 200, label: "Pop-up-Bild einer Arztpraxis: Liege mit Vorhang, Schreibtisch mit Monitor und Herzlinie, Medizinregal, Pflanze", svg: function (o) {
       return R(0, 0, 360, 140, "#e4efec") +
         popCard(0, R(24, 20, 70, 60, "#fff", o) + P("M24 40h70M24 60h70", "", o) + [32, 48, 64, 78].map(function (x, i) { return R(x, 26 + (i % 2) * 2, 8, 12, ["#7ec3b3", "#f2c230", "#e88aa0", "#8fa6d6"][i], o) + R(x + 1, 46, 8, 12, ["#e88aa0", "#7ec3b3", "#8fa6d6", "#f2c230"][i], o); }).join("")) +
         popCard(0.2, R(210, 10, 4, 86, "#a8b5c3") + '<g class="ssway" style="transform-origin:212px 10px">' + P("M214 12h60q-4 40 0 84h-60Z", "#b9dbe8", o) + "</g>") +
@@ -1695,7 +1701,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
         popCard(0.6, R(176, 96, 8, 16, "#3a3f47", o) + C(180, 92, 6, "#a8b5c3", o), "sbob") +
         G("ssteam", [0, 1, 2].map(function (i) { return '<g style="--o:' + (-i * 0.8) + 's">' + T(60 + i * 110, 96, 14, "#f2c230", "♪") + "</g>"; }).join(""));
     } },
-    post: { label: "Pop-up-Bild eines Postamts: Schalter mit Briefen, rotes 〒-Schild, roter japanischer Briefkasten, Kuro am Fenster", svg: function (o) {
+    post: { stage: 30, label: "Pop-up-Bild eines Postamts: Schalter mit Briefen, rotes 〒-Schild, roter japanischer Briefkasten, Kuro am Fenster", svg: function (o) {
       return R(0, 0, 360, 140, "#eef0ea") +
         popCard(0, windowSky(220, 14, 110, 56, "#cfe1ec", o, G("sbird", P("M250 34q7-8 14 0q7-8 14 0", "", ' stroke="' + TEAM_INK + '" stroke-width="2.5" stroke-linecap="round"')))) +
         popCard(0.2, C(60, 34, 18, "#fff", o) + T(60, 42, 22, "#c8553d", "〒", "middle")) +
@@ -1712,7 +1718,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
         G("ssway", hang(0.9, [120], 4, P("M108 16h24l6 10h-36Z", "#f2c230", o) + G("sglow", '<ellipse cx="120" cy="28" rx="10" ry="3" fill="#fff6d0"/>')), "transform-origin:120px 0") +
         G("ssway", hang(1, [240], 4, P("M228 16h24l6 10h-36Z", "#f2c230", o) + G("sglow", '<ellipse cx="240" cy="28" rx="10" ry="3" fill="#fff6d0"/>')), "transform-origin:240px 0");
     } },
-    park: { label: "Pop-up-Bild eines Parks im Frühling: blühende Kirschbäume, fallende Blüten, Teich mit Enten, Bank, Berge", svg: function (o) {
+    park: { stage: 22, label: "Pop-up-Bild eines Parks im Frühling: blühende Kirschbäume, fallende Blüten, Teich mit Enten, Bank, Berge", svg: function (o) {
       var sakura = function (x, y, d) { return popCard(d, R(x - 3, y, 6, 30, "#8a6248", o) + C(x, y - 6, 18, "#f4b8c8", o) + C(x - 15, y + 4, 12, "#f6c9d6", o) + C(x + 15, y + 4, 12, "#f6c9d6", o), "ssway"); };
       return R(0, 0, 360, 140, "#d8ecf4") +
         popCard(0, P("M0 84l60-36 50 26 60-40 70 44 50-24 70 30Z", "#a9c2a0")) +
@@ -1745,7 +1751,12 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     } }
   };
   Object.keys(SCENERY_MORE).forEach(function (k) { SCENERY[k] = SCENERY_MORE[k]; });
-  function sceneryHTML(name, t) { // t: Sekunden seit Szenenbeginn – so laufen Animationen nach jedem Neuzeichnen weiter statt neu
+  function actorHTML(who, x, ta) { // wer gerade spricht, als Papierfigur in der Kulisse; ta: Sekunden seit dem Satz, damit sie nur bei neuen Sätzen aufspringt
+    var body = TEAM[who] ? teamSVG(who, "happy").replace("<svg ", '<svg x="0" y="0" width="54" height="54" ').replace(/ role="img" aria-label="[^"]*"/, "")
+      : '<circle cx="27" cy="27" r="22" fill="#fbf8f1" stroke="' + TEAM_INK + '" stroke-width="2.5"/><text x="27" y="36" text-anchor="middle" font-size="24" fill="' + TEAM_INK + '" class="jp">' + EXTRAS[who].mark + "</text>";
+    return '<g transform="translate(' + x + ' 80)"><g class="sactor" style="--ta:' + ta.toFixed(2) + 's"><g filter="url(#sartCut)">' + body + "</g></g></g>";
+  }
+  function sceneryHTML(name, t, actor) { // t: Sekunden seit Szenenbeginn – so laufen Animationen nach jedem Neuzeichnen weiter statt neu
     var a = SCENERY[name], o = ' stroke="' + TEAM_INK + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
     if (!a) return "";
     return '<div class="sart"><svg viewBox="0 0 360 140" role="img" aria-label="' + esc(a.label) + '" style="--t:' + (t || 0).toFixed(2) + 's"><defs>' +
@@ -1757,7 +1768,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       '<feMerge><feMergeNode in="sh"/><feMergeNode in="edge"/><feMergeNode in="rim"/><feMergeNode in="SourceGraphic"/></feMerge></filter>' +
       '<filter id="sartGrain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="7"/><feColorMatrix type="saturate" values="0"/></filter>' +
       '<radialGradient id="sartLamp" cx=".18" cy=".05" r=".9"><stop offset="0" stop-color="#ffe2b0" stop-opacity=".35"/><stop offset=".6" stop-color="#ffe2b0" stop-opacity="0"/><stop offset="1" stop-color="#3b2a1c" stop-opacity=".18"/></radialGradient></defs>' +
-      a.svg(o) + '<rect width="360" height="140" fill="url(#sartLamp)"/><rect class="sgrain" width="360" height="140" filter="url(#sartGrain)" opacity=".09"/></svg></div>';
+      '<g class="scam">' + a.svg(o) + (actor ? actorHTML(actor.who, a.stage === undefined ? 282 : a.stage, actor.ta) : "") + '</g><rect width="360" height="140" fill="url(#sartLamp)"/><rect class="sgrain" width="360" height="140" filter="url(#sartGrain)" opacity=".09"/></svg></div>';
   }
   function sceneKey(levelId, unitIdx) { return levelId + "-" + unitIdx; }
   function sceneProblems() { // Datenprüfung für Tests: leere Liste = alle Szenen in Ordnung
@@ -1985,7 +1996,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     var sc = S.scene, steps = SCENES[sc.key].steps, st = steps[sc.i];
     if (!st) return finishScene();
     if (st.ask) { if (!sc.reveal) return; sceneSolved(st.type[0]); return; }
-    sc.log.push(st); sc.i++;
+    sc.log.push(st); sc.i++; if (st.who !== "du") { sc.actor = st.who; sc.lt = Date.now(); }
   }
   function sceneSolved(ja) { var sc = S.scene; sc.log.push({ who: "du", ja: ja }); sc.i++; sc.off = {}; sc.tries = 0; sc.reveal = false; sc.msg = ""; }
   function sceneChoose(k) {
@@ -2016,7 +2027,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
   function sceneHTML(l) {
     var sc = S.scene, data = SCENES[sc.key], st = data.steps[sc.i], kana = !!l.kana;
     var html = '<div class="row" style="margin:0 0 8px"><b class="grow">Einheit ' + (sc.unit + 1) + " · Szene: " + esc(data.title) + "</b>" + (sc.done ? "" : '<button type="button" class="btn" id="sceneQuit">Abbrechen</button>') + "</div>";
-    html += sceneryHTML(data.art, (Date.now() - sc.t0) / 1000);
+    html += sceneryHTML(data.art, (Date.now() - sc.t0) / 1000, sc.actor && !sc.done ? { who: sc.actor, ta: (Date.now() - sc.lt) / 1000 } : null);
     if (sc.done) return html + '<div class="info sdone"><span class="sface big" aria-hidden="true">' + teamSVG(data.cast[0], "cheer") + '</span><p><b>Szene geschafft!</b> +' + XP_SCENE + " XP</p>" +
       '<button type="button" class="btn primary" id="sceneDone">Weiter im Pfad</button></div>';
     html += '<div class="scene">' + sc.log.map(function (x, i) { return sceneLineHTML(x, i, kana); }).join("");

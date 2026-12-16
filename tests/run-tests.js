@@ -1184,6 +1184,14 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     const r = await p.evaluate(() => [[...document.querySelectorAll(".unit")].slice(0, 6).map(u => u.dataset.ustate), document.getElementById("lesson-4-3").textContent, document.getElementById("lesson-5-0").textContent]);
     await c.close(); eq(r, [["passed", "passed", "passed", "passed", "passed", "current"], "Nochmal", "Start"]); eq(errs, []);
   });
+  await test("Wer spricht, steht als Papierfigur in der Kulisse und wechselt mit dem Sprecher", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#tab-path"); await p.click("#scene-0");
+    const who = () => p.evaluate(() => { const a = document.querySelector(".sart .sactor svg, .sart .sactor text"); return a ? a.outerHTML.length : 0; });
+    const first = await who(); const seen = new Set([first]); let g = 0;
+    while (!(await p.$("#sceneDone")) && g++ < 40) { if (await p.$("#sceneNext")) await p.click("#sceneNext"); else { const st = await p.evaluate(() => { const sc = window.NihongoStufen._state().scene; return window.NihongoStufen.SCENES[sc.key].steps[sc.i]; }); await p.click('[data-sc="' + st.right + '"]'); } if (!(await p.$("#sceneDone"))) seen.add(await who()); }
+    await c.close(); eq([first > 0, seen.size > 1, seen.has(0)], [true, true, false]); eq(errs, []);
+  });
   await test("Lese-Fragen in Kana-Szenen zeigen kein Rōmaji unter den Antworten", async () => {
     const { c, p, errs } = await freshPage();
     await p.click("#tab-path"); await p.click("#scene-0");
