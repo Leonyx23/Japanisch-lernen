@@ -345,10 +345,10 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
 
   // ---------- E2E ----------
   results.push("Unit: Lernpfad");
-  await test("Pfad: jedes Objekt genau einmal, Lektionen à 8, Einheiten à 4 Lektionen", async () => {
+  await test("Pfad: jedes Objekt genau einmal, Lektionen à 8 (letzte einer Einheit kürzer), Einheiten à 4 Lektionen", async () => {
     const r = await ev(() => { const N = window.NihongoStufen; return N.LEVELS.map(l => {
       const us = N.pathUnits(l.id), ls = us.flatMap(u => u.lessons), ids = ls.flat().map(x => x.id);
-      return [l.id, ids.length === l.items.length && new Set(ids).size === l.items.length, ls.slice(0, -1).every(x => x.length === 8) && ls[ls.length - 1].length <= 8, us.every(u => u.lessons.length <= 4 && u.lessons.length > 0)]; }).filter(x => !(x[1] && x[2] && x[3])); });
+      return [l.id, ids.length === l.items.length && new Set(ids).size === l.items.length, us.every(u => u.lessons.slice(0, -1).every(x => x.length === 8) && u.lessons[u.lessons.length - 1].length <= 8), us.every((u, i) => u.lessons.length > 0 && (u.lessons.length === 4 || i === us.length - 1))]; }).filter(x => !(x[1] && x[2] && x[3])); });
     eq(r, []);
   });
   await test("Pfad: Reihenfolge stabil, Kana in Originalreihenfolge, Wörter nicht alphabetisch", async () => {
@@ -430,6 +430,19 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
   });
   await test("normAnswer: Katakana, Leerzeichen, Satzzeichen, Großbuchstaben", async () => {
     eq(await ev(() => { const N = window.NihongoStufen; return ["ニヒャク","に ひゃく。","NIHYAKU","はい、おねがいします！"].map(N.normAnswer); }), ["にひゃく","にひゃく","にひゃく","はいおねがいします"]);
+  });
+  await test("N5_THEMES: 22 Themen, jedes Wort existiert eindeutig, keins doppelt, 12–32 je Thema", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen, w = N.LEVELS[1].items, seen = {}, bad = [];
+      N.N5_THEMES.forEach((t, i) => { if (t.words.length < 12 || t.words.length > 32) bad.push(i + ":Anzahl " + t.words.length);
+        t.words.forEach(s => { const x = s.split("|"); const m = w.filter(y => y.kanji === x[0] && (!x[1] || y.kana === x[1])); if (m.length !== 1) bad.push(s + ":" + m.length + " Treffer"); if (seen[s]) bad.push(s + ":doppelt"); seen[s] = 1; }); });
+      return [N.N5_THEMES.length, bad]; });
+    eq(r, [22, []]);
+  });
+  await test("pathItems(n5): jede Einheit beginnt mit ihren Themenwörtern, jedes Wort genau einmal, 22 Einheiten", async () => {
+    const r = await ev(() => { const N = window.NihongoStufen, it = N.pathItems("n5"), all = N.LEVELS[1].items, U = N.pathUnits("n5");
+      const bad = N.N5_THEMES.map((t, u) => { const unit = [].concat.apply([], U[u].lessons); return t.words.every((s, k) => unit[k] === N.themeItem(all, s)) ? null : u; }).filter(x => x !== null);
+      return [it.length === all.length, new Set(it.map(x => x.id)).size === all.length, U.length, bad]; });
+    eq(r, [true, true, 22, []]);
   });
   await test("Szenen-Daten sind gültig", async () => { eq(await ev(() => window.NihongoStufen.sceneProblems()), []); });
   await test("Erste Szene (Kana 1) vorhanden", async () => { eq(await ev(() => !!window.NihongoStufen.SCENES["kana-0"]), true); });
@@ -1153,6 +1166,12 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     }
     return sawWrong;
   }
+  await test("Alter N5-Spielstand: Einheiten 1–5 bleiben 合格, Lektionen erledigt, Einheit 6 offen", async () => {
+    const { c, p, errs } = await freshPage({ unlocked: 1, passed: { kana: true }, best: {}, words: {}, path: { n5: { l: 20, u: 5 } } });
+    await p.click("#step-n5"); await p.click("#tab-path"); await p.click("#pathMoreBefore");
+    const r = await p.evaluate(() => [[...document.querySelectorAll(".unit")].slice(0, 6).map(u => u.dataset.ustate), document.getElementById("lesson-4-3").textContent, document.getElementById("lesson-5-0").textContent]);
+    await c.close(); eq(r, [["passed", "passed", "passed", "passed", "passed", "current"], "Nochmal", "Start"]); eq(errs, []);
+  });
   await test("Szene steht vor Lektion 1 und sperrt nichts", async () => {
     const { c, p, errs } = await freshPage();
     await p.click("#tab-path");

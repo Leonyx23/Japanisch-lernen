@@ -646,13 +646,61 @@ footer { color: var(--ink-soft); font-size: .78rem; }
   var LESSON_SIZE = 8, UNIT_LESSONS = 4, INTERVALS = [1, 3, 7, 14, 30], REVIEW_LEN = 10, REVIEW_NAG = 20, UNIT_TEST_LEN = 12;
   var XP_LESSON = 10, XP_REVIEW = 5, XP_UNIT = 20, XP_SCENE = 10, GOALS = [10, 30, 50], DEFAULT_GOAL = 30;
   var pathCache = {};
+  // N5-Wörter je Szenen-Thema (Reihenfolge = Einheiten 1–22): "Schreibung" oder "Schreibung|Lesung" bei Doppelungen
+  var N5_THEMES = [
+    { title: "Im Konbini", words: "一 二 三 四 五 六 七 八 十 百 千 万 いくら 安い 高い お弁当 飲み物 牛乳 パン お金 財布 下さい 買う" },
+    { title: "Familienfotos", words: "家族 母 父 兄 姉 弟 妹 お母さん お父さん お兄さん お姉さん 両親 兄弟 おじいさん おばあさん 写真 子供 若い 伯父 伯母さん 奥さん" },
+    { title: "Im Ramenladen", words: "食べる 飲む 水 お茶 箸 美味しい 熱い 辛い 塩 醤油 肉 卵 御飯 お皿 スプーン まずい 甘い 食べ物" },
+    { title: "Uhrzeit und Verabredung", words: "時間 時計 今 半 午前 午後 朝 昼 晩 夕方 何 いつ 会う 待つ 遅い 早い 丁度 すぐに" },
+    { title: "Wochentage im Laden", words: "月曜日 火曜日 水曜日 木曜日 金曜日 土曜日 日曜日 今日 明日 昨日 明後日 一昨日 今週 来週 先週 毎日 休み カレンダー" },
+    { title: "Regenwetter", words: "雨 傘 天気 晴れ 曇り 風 寒い 暑い 降る 雪 空 涼しい 暖かい 差す 晴れる 曇る 吹く" },
+    { title: "Wegbeschreibung am Bahnhof", words: "駅 電車 地下鉄 切符 右 左 まっすぐ 曲る 角 交差点 道 近い 遠い 出口 入口 どこ あそこ 渡る 乗る 降りる バス 地図 交番" },
+    { title: "Kleidung und Farben", words: "服 洋服 シャツ ズボン スカート セーター 上着 靴 靴下 帽子 着る はく 赤い 青い 白い 黒い 黄色い 色 茶色 緑 ワイシャツ ネクタイ 背広 コート" },
+    { title: "Reparatur im Laden", words: "店 古い 新しい ラジオ テレビ 電気 カメラ テープレコーダー ボタン 箱 使う 作る 鍵 丈夫 便利 ラジオカセ 消す つける" },
+    { title: "Beim Arzt", words: "医者 病院 病気 薬 風邪 痛い 頭 お腹 体 元気 大丈夫 口 目 耳 鼻 歯 手 足 疲れる 休む" },
+    { title: "Sprachkurs", words: "先生 学生 生徒 教室 授業 宿題 質問 答える 教える 習う 勉強 言葉 漢字 平仮名 片仮名 辞書 ノート 鉛筆 テスト 難しい 易しい 意味 分かる 書く 読む 英語 覚える 練習 作文" },
+    { title: "Hobbys mit Oto", words: "音楽 歌 歌う ギター 弾く 聞く レコード 好き 大好き 嫌い 映画 映画館 スポーツ 泳ぐ プール 遊ぶ 面白い つまらない 楽しい 上手 下手 暇" },
+    { title: "Post mit Kuro", words: "郵便局 手紙 葉書 切手 封筒 ポスト 出す 貼る 名前 紙 ペン ボールペン 万年筆 渡す" },
+    { title: "Wohnung und Zimmer", words: "部屋 アパート 家 うち 台所 玄関 廊下 階段 窓 ドア 戸 机 椅子 ベッド 本棚 冷蔵庫 お風呂 トイレ お手洗い 狭い 広い 住む 隣 庭 エレベーター ストーブ" },
+    { title: "Bestellen im Restaurant", words: "レストラン 食堂 喫茶店 コーヒー 紅茶 カレー 牛肉 豚肉 鶏肉 魚 野菜 果物 砂糖 バター フォーク ナイフ コップ カップ 茶碗 お酒 料理 晩御飯 昼御飯 朝御飯" },
+    { title: "Ausflug in den Park", words: "公園 池 花 木 鳥 犬 猫 動物 散歩 山 川 海 咲く 春 歩く 走る 飛ぶ 綺麗 橋" },
+    { title: "Telefonieren", words: "電話 もしもし かける 話す 話 声 誰 どなた ちょっと 言う 呼ぶ 知る また では じゃ それでは どうも 来る 帰る 出かける 居る" },
+    { title: "Geburtstag und Geschenke", words: "誕生日 パーティー 年 二十歳 上げる やる 欲しい 可愛い 花瓶 かばん ハンカチ いくつ 大きい 小さい 物 丸い 結婚 生まれる 友達 みんな" },
+    { title: "Reise planen", words: "旅行 ホテル 荷物 飛行機 外国 外国人 国 来月 夏休み 北 南 東 西 タクシー 車 自転車 自動車 着く かかる 大使館" },
+    { title: "Sommerfest", words: "夏 夜 大勢 にぎやか 並ぶ うるさい 明るい 暗い 男 女 男の子 女の子 大人 人 一緒 見る 見せる 売る 飴" },
+    { title: "Arbeit und Berufe", words: "仕事 会社 働く 勤める 忙しい 銀行 おまわりさん 警官 留学生 新聞 ニュース コピーする 大変 デパート 八百屋 建物 町 村 有名 りっぱ" },
+    { title: "Jahresende", words: "冬 秋 去年 今年 来年 毎年 おととし さ来年 今月 先月 毎月 掃除 洗濯 終る 始まる 初め 大切" }
+  ].map(function (t) { return { title: t.title, words: t.words.split(" ") }; });
+  function themeItem(items, spelling) { // "Schreibung" oder "Schreibung|Lesung" → Vokabel
+    var x = spelling.split("|");
+    for (var i = 0; i < items.length; i++) if (items[i].kanji === x[0] && (!x[1] || items[i].kana === x[1])) return items[i];
+    return null;
+  }
+  function themeSizes(n) { // Wörter gleichmäßig auf die Themen-Einheiten verteilen (675 → 30/31), jede Einheit behält 4 Lektionen
+    return N5_THEMES.map(function (t, u) { return Math.floor(n / N5_THEMES.length) + (u < n % N5_THEMES.length ? 1 : 0); });
+  }
+  function themedItems(items, base) { // je Einheit erst die Themenwörter, dann aufgefüllt aus der festen Mischung; jedes Wort genau einmal
+    var used = {}, out = [], sizes = themeSizes(items.length), rest = base.slice();
+    N5_THEMES.forEach(function (t) {
+      var unit = [];
+      t.words.forEach(function (w) { var it = themeItem(items, w); if (it && !used[it.id]) { used[it.id] = 1; unit.push(it); } });
+      out.push(unit);
+    });
+    out.forEach(function (unit, u) {
+      while (unit.length < sizes[u] && rest.length) { var it = rest.shift(); if (!used[it.id]) { used[it.id] = 1; unit.push(it); } }
+    });
+    rest.forEach(function (it) { if (!used[it.id]) { used[it.id] = 1; out[out.length - 1].push(it); } });
+    return [].concat.apply([], out);
+  }
   function hashStr(s) { var h = 5381; for (var i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return h; }
   function pathItems(levelId) { // Kana in Originalreihenfolge (Reihen bauen aufeinander auf), Wörter fest gemischt statt alphabetisch
-    if (!pathCache[levelId]) { var l = LEVELS[levelIndex(levelId)]; pathCache[levelId] = l.kana ? l.items.slice() : shuffle(l.items, makeRng(hashStr("pfad-" + levelId))); }
+    if (!pathCache[levelId]) { var l = LEVELS[levelIndex(levelId)]; pathCache[levelId] = l.kana ? l.items.slice() : shuffle(l.items, makeRng(hashStr("pfad-" + levelId)));
+      if (levelId === "n5") pathCache[levelId] = themedItems(l.items, pathCache[levelId]); } // N5: Wörter passend zur Szene der Einheit
     return pathCache[levelId];
   }
   function pathUnits(levelId) {
     var items = pathItems(levelId), units = [];
+    if (levelId === "n5") { var at = 0; themeSizes(items.length).forEach(function (n) { var u = { lessons: [] }; for (var j = 0; j < n; j += LESSON_SIZE) u.lessons.push(items.slice(at + j, at + Math.min(n, j + LESSON_SIZE))); at += n; units.push(u); }); return units; }
     for (var i = 0; i < items.length; i += LESSON_SIZE) {
       var li = i / LESSON_SIZE;
       if (li % UNIT_LESSONS === 0) units.push({ lessons: [] });
@@ -2053,7 +2101,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     KANA_PATHS: KANA_PATHS, judgeStroke: judgeStroke, samplePath: samplePath,
     startWordRound: startWordRound, answerWord: answerWord, normalizeProgress: normalizeProgress,
     romajiToKana: romajiToKana, kanaToRomaji: kanaToRomaji, jaRomaji: jaRomaji, jaParse: jaParse, jaShow: jaShow, normAnswer: normAnswer,
-    SCENES: SCENES, EXTRAS: EXTRAS, sceneKey: sceneKey, sceneProblems: sceneProblems,
+    SCENES: SCENES, EXTRAS: EXTRAS, N5_THEMES: N5_THEMES, themeItem: themeItem, sceneKey: sceneKey, sceneProblems: sceneProblems,
     pathItems: pathItems, pathUnits: pathUnits, lessonStatus: lessonStatus, unitTestStatus: unitTestStatus, finishLesson: finishLesson, scheduleWord: scheduleWord,
     dueItems: dueItems, applyUnitTest: applyUnitTest, addXp: addXp, addDays: addDays, knownCount: knownCount, WORDS_PER_ROUND: WORDS_PER_ROUND,
     _state: function () { return S; } }; // _state nur für automatisierte Tests
