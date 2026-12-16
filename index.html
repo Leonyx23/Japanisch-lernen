@@ -281,6 +281,14 @@ text.tnum { font-size: 6.5px; font-weight: 700; fill: var(--kc2); }
 .unit .uhead { margin: 0 44px 6px 0; overflow-wrap: anywhere; }
 .unit ul { list-style: none; margin: 0; padding: 0; }
 /* Geschichte: Szenen als Sprechblasen */
+.sart { margin: 0 0 12px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--rule); line-height: 0; }
+.sart svg { width: 100%; height: auto; display: block; }
+.splane { animation: takeoff 16s linear infinite; }
+.sbird { animation: flap 1.2s ease-in-out infinite alternate; transform-origin: 210px 34px; }
+@keyframes takeoff { 0% { transform: translate(360px, 76px); } 45% { transform: translate(170px, 76px); } 100% { transform: translate(-110px, 12px) rotate(10deg); } }
+@keyframes flap { to { transform: translate(-6px, 3px) scaleY(.6); } }
+@media (prefers-reduced-motion: reduce) { .splane, .sbird { animation: none; } }
+@media (prefers-color-scheme: dark) { .sart svg { filter: brightness(.88); } }
 .scene { display: grid; gap: 10px; }
 .sline { display: flex; gap: 8px; align-items: flex-end; max-width: 92%; }
 .sline.me { margin-left: auto; flex-direction: row-reverse; }
@@ -1035,7 +1043,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
   var EXTRAS = { tenin: { name: "Verkäuferin", mark: "店" }, ekiin: { name: "Bahnhofspersonal", mark: "駅" }, isha: { name: "Ärztin", mark: "医" },
     sensei: { name: "Lehrerin", mark: "先" }, tomodachi: { name: "Yui", mark: "友" }, cook: { name: "Koch", mark: "料" } };
   var SCENES = {
-    "kana-0": { title: "Ankunft", cast: ["kuro", "tetsu"], steps: [
+    "kana-0": { title: "Ankunft", art: "airport", cast: ["kuro", "tetsu"], steps: [
       { who: "kuro", ja: "かあ！ こんにちは！", de: "Krah! Hallo!" },
       { ask: "Du bist gerade in Tokio gelandet. Eine Krähe mit Botentasche grüßt dich. Grüß zurück: „Hallo!“",
         choices: ["こんにちは！", "さようなら！", "おやすみなさい！"], right: 0, wrong: "„さようなら“ heißt „Auf Wiedersehen“ – du bist doch gerade erst angekommen!" },
@@ -1052,6 +1060,35 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       { who: "kuro", ja: "かあ！ またね！", de: "Krah! Bis dann!" }
     ] }
   };
+  // Kulissen für Szenen: flache Bilder im Stil des Laden-Teams (eigene Palette, auch im Dunkelmodus)
+  var SCENERY = {
+    airport: { label: "Ankunftshalle am Flughafen: großes Fenster mit Fuji, Tokyo Tower und startendem Flugzeug, gelbes Schild でぐち, ein Koffer", svg: function (o) {
+      return '<clipPath id="sartWin"><rect x="12" y="10" width="336" height="86"/></clipPath>' +
+        '<rect width="360" height="140" fill="#ebe5d8"/><rect x="12" y="10" width="336" height="86" fill="#cfe1ec"/>' +
+        '<g clip-path="url(#sartWin)">' +
+          '<ellipse cx="120" cy="26" rx="18" ry="6" fill="#fff"/><ellipse cx="134" cy="22" rx="12" ry="6" fill="#fff"/><ellipse cx="300" cy="44" rx="16" ry="5" fill="#fff"/>' +
+          '<path d="M30 96 L84 44 H98 L152 96Z" fill="#8fa0b4"/><path d="M76 52 L84 44 H98 L106 52 L100 57 L94 51 L88 57 L82 51Z" fill="#f7f7f2"/>' +
+          '<path d="M150 96V78h12v-6h10v24M178 96V70h14v26M196 96V82h10v-8h8v22M246 96V76h12v20M262 96V84h16v12" fill="#a8b5c3"/>' +
+          '<path d="M226 96 L231.5 60 L237 96Z" fill="#c8553d"/><path d="M228.6 82h5.8M227.6 89h7.8" stroke="#f7f7f2" stroke-width="2"/>' +
+          '<rect x="12" y="88" width="336" height="8" fill="#9aa3a8"/><path d="M20 92h14M50 92h14M80 92h14M110 92h14M140 92h14M170 92h14M200 92h14M230 92h14M260 92h14M290 92h14M320 92h14" stroke="#eef0f0" stroke-width="1.5"/>' +
+          '<g class="splane" transform="translate(196 76)"><path d="M0 10q4-8 16-8h48l10-8h6l-4 12q0 6-6 6H16Q4 18 0 10Z" fill="#fff"' + o + '/><path d="M64 2l10-8h6l-4 10Z" fill="#c8553d"/>' +
+            '<path d="M30 12l14 9h8l-6-9Z" fill="#dfe5ea"' + o + '/><path d="M22 7h1M28 7h1M34 7h1M40 7h1M46 7h1M52 7h1" stroke="' + TEAM_INK + '" stroke-width="2.4" stroke-linecap="round"/></g>' +
+          '<path class="sbird" d="M196 34q7-8 14 0q7-8 14 0" fill="none" stroke="' + TEAM_INK + '" stroke-width="2.5" stroke-linecap="round"/>' +
+        "</g>" +
+        '<path d="M12 10h336v86H12ZM96 10v86M180 10v86M264 10v86" fill="none"' + o + "/>" +
+        '<path d="M262 0v14M334 0v14" stroke="' + TEAM_INK + '" stroke-width="2"/><rect x="250" y="14" width="96" height="30" rx="3" fill="#2a2a2a"/>' +
+        '<text x="258" y="34" font-size="15" font-weight="700" fill="#f2c230" font-family="Hiragino Sans, Yu Gothic, Noto Sans JP, sans-serif">でぐち</text>' +
+        '<path d="M318 29h18m-6-6 6 6-6 6" fill="none" stroke="#f2c230" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<rect y="96" width="360" height="44" fill="#d9cdb6"/><path d="M0 96h360" stroke="' + TEAM_INK + '" stroke-width="2"/><path d="M40 118h60M150 128h70M260 114h50" stroke="#c9bc9f" stroke-width="2"/>' +
+        '<path d="M70 106v-8h12v8" fill="none"' + o + '/><rect x="60" y="106" width="32" height="24" rx="4" fill="#c8553d"' + o + '/><circle cx="83" cy="117" r="4" fill="#f7f7f2"/>' +
+        '<circle cx="66" cy="133" r="2.5" fill="' + TEAM_INK + '"/><circle cx="86" cy="133" r="2.5" fill="' + TEAM_INK + '"/>' +
+        '<path d="M318 132h22l-3-16h-16Z" fill="#b07a4f"' + o + '/><path d="M329 116q-12-10-8-22q8 8 8 22q0-14 10-20q2 12-10 20" fill="#7d9a6e"' + o + "/>";
+    } }
+  };
+  function sceneryHTML(name) {
+    var a = SCENERY[name], o = ' stroke="' + TEAM_INK + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
+    return a ? '<div class="sart"><svg viewBox="0 0 360 140" role="img" aria-label="' + esc(a.label) + '">' + a.svg(o) + "</svg></div>" : "";
+  }
   function sceneKey(levelId, unitIdx) { return levelId + "-" + unitIdx; }
   function sceneProblems() { // Datenprüfung für Tests: leere Liste = alle Szenen in Ordnung
     var out = [], KANJI = /[一-龯]/;
@@ -1075,6 +1112,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
           if (typeof st.ja !== "string" || typeof st.de !== "string") p(i + " ja/de fehlt"); else jaOk(st.ja, i);
         }
       });
+      if (sc.art && !SCENERY[sc.art]) p("Kulisse " + sc.art + " fehlt");
       if (lines < 6 || lines > 12) p(lines + " Zeilen (6–12)");
       if (asks < 3 || asks > 5) p(asks + " Fragen (3–5)");
     });
@@ -1308,6 +1346,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
   function sceneHTML(l) {
     var sc = S.scene, data = SCENES[sc.key], st = data.steps[sc.i], kana = !!l.kana;
     var html = '<div class="row" style="margin:0 0 8px"><b class="grow">Einheit ' + (sc.unit + 1) + " · Szene: " + esc(data.title) + "</b>" + (sc.done ? "" : '<button type="button" class="btn" id="sceneQuit">Abbrechen</button>') + "</div>";
+    html += sceneryHTML(data.art);
     if (sc.done) return html + '<div class="info sdone"><span class="sface big" aria-hidden="true">' + teamSVG(data.cast[0], "cheer") + '</span><p><b>Szene geschafft!</b> +' + XP_SCENE + " XP</p>" +
       '<button type="button" class="btn primary" id="sceneDone">Weiter im Pfad</button></div>';
     html += '<div class="scene">' + sc.log.map(function (x, i) { return sceneLineHTML(x, i, kana); }).join("");

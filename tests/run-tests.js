@@ -1169,6 +1169,12 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     const r = [sawWrong, xpEnd, await p.getAttribute("#scene-0", "data-sstate"), await p.textContent("#scene-0"), await p.evaluate(() => window.NihongoStufen._state().progress.scenes)];
     await c.close(); eq(r, [true, 10, "done", "Nochmal", { "kana-0": true }]); eq(errs, []);
   });
+  await test("Szene zeigt ihre Kulisse als beschriftetes Bild", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#tab-path"); await p.click("#scene-0");
+    const r = await p.evaluate(() => { const s = document.querySelector(".sart svg"); return [!!s, s && s.getAttribute("role"), s && s.getAttribute("aria-label").length > 10, s && s.getBoundingClientRect().height > 50]; });
+    await c.close(); eq(r, [true, "img", true, true]); eq(errs, []);
+  });
   await test("Abbrechen speichert nichts", async () => {
     const { c, p, errs } = await freshPage();
     await p.click("#tab-path"); await p.click("#scene-0"); await p.click("#sceneQuit");
