@@ -17,6 +17,12 @@ oder `index.html` herunterladen und im Browser öffnen.
 - **Lernpfad:** jede Stufe in Einheiten aus kurzen Lektionen (8 Wörter bzw. Zeichen) – erst vorstellen, dann abfragen;
   falsche Antworten kommen gleich nochmal. Jede Einheit endet mit einem Einheiten-Test (ab 80 %, Stempel 合格),
   alle Einheiten geschafft = Stufe bestanden.
+- **Geschichte:** vor jeder Einheit von Kana und N5 eine kurze Szene aus dem Alltag in Japan mit dem Laden-Team
+  (Ankunft am Flughafen, Konbini, Ramen, Arzt, Karaoke, Neujahr am Schrein …) in einer animierten Papier-Kulisse.
+  Die Figuren stellen Fragen, die du auf Japanisch beantwortest – erst per Auswahl, ab N5-Einheit 8 auch getippt
+  (Rōmaji wird beim Tippen zu Kana). Szenen sperren nichts; jede einmal geschafft gibt +10 XP.
+  Die N5-Einheiten sind dazu nach Themen geordnet (Einkaufen, Familie, Essen, Wetter …).
+  Hinweis: die japanischen Szenentexte sind nicht von Muttersprachlern geprüft.
 - **Wiederholung nach Plan:** gelernte Wörter kommen nach 1, 3, 7, 14 und 30 Tagen als Wiederholung zurück
   (nicht gewusst → schon morgen). Dazu XP und ein wählbares Tagesziel (10, 30 oder 50 XP).
 - **Rund 7.700 Wörter** mit deutscher Bedeutung, Lernkartei (Leitner-Fächer) und durchsuchbarer Wortliste.
@@ -48,7 +54,7 @@ im ruhigen Stil gemütlicher Reparatur-Spiele:
 | Datei | Inhalt |
 |---|---|
 | `index.html` | die ganze App: Oberfläche, Logik und Daten |
-| `tests/run-tests.js` | 160 automatische Tests (Logik und echter Browser) |
+| `tests/run-tests.js` | 185 automatische Tests (Logik und echter Browser) |
 | `tests/monkey.js` | Zufalls-Klicktest: 24.000 zufällige Klicks auf Handy- und Desktop-Größe |
 | `docs/TESTPLAN.md` | was getestet wird und warum |
 | `docs/logo.svg` | das Logo: eine Robbe (englisch „seal“ – wie der Stempel) mit 歩 „Schritt“ auf dem Bauch (auch als Tab- und Home-Bildschirm-Symbol in `index.html`) |
@@ -59,7 +65,7 @@ im ruhigen Stil gemütlicher Reparatur-Spiele:
 ```bash
 npm install
 npx playwright install chromium
-npm test               # 160 Tests
+npm test               # 185 Tests
 npm run test:zufall    # Zufalls-Klicktest
 npm run test:live      # dieselben Tests gegen die veröffentlichte Seite
 ```
