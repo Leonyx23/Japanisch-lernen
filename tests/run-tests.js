@@ -446,6 +446,12 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
   });
   await test("Szenen-Daten sind gültig", async () => { eq(await ev(() => window.NihongoStufen.sceneProblems()), []); });
   await test("Erste Szene (Kana 1) vorhanden", async () => { eq(await ev(() => !!window.NihongoStufen.SCENES["kana-0"]), true); });
+  await test("26 Szenen, jedes Team-Mitglied in ≥4 Szenen, ≥10 Tipp-Fragen", async () => {
+    const r = await ev(() => { const S = window.NihongoStufen.SCENES, keys = Object.keys(S), seen = {}; let typed = 0;
+      keys.forEach(k => { const who = {}; S[k].steps.forEach(st => { if (st.who) who[st.who] = 1; if (st.type) typed++; }); Object.keys(who).forEach(w => seen[w] = (seen[w] || 0) + 1); });
+      return [keys.length, ["kuro", "tetsu", "neji", "mochi", "hana", "oto"].filter(w => (seen[w] || 0) < 4), typed >= 10]; });
+    eq(r, [26, [], true]);
+  });
   await test("sceneProblems findet kaputte Szenen", async () => {
     const r = await ev(() => { const N = window.NihongoStufen; N.SCENES["n5-99"] = { title: "x", cast: [], steps: [{ who: "nobody", ja: "{a|b", de: "" }, { ask: "?", choices: ["あ", "あ"], right: 2 }] };
       const p = N.sceneProblems(); delete N.SCENES["n5-99"]; return p.length; });

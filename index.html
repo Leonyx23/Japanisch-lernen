@@ -289,7 +289,7 @@ text.tnum { font-size: 6.5px; font-weight: 700; fill: var(--kc2); }
 @keyframes popup { 0% { transform: scaleY(0); } 100% { transform: scaleY(1); } }
 .sdrop { animation: dropin .5s cubic-bezier(.5, 0, .75, 0) calc(var(--d) - var(--t)) both; }
 @keyframes dropin { 0% { transform: translateY(-70px); } 100% { transform: translateY(0); } }
-.sswing { transform-origin: 50% 0; animation: swing 2.2s ease-out calc(1.8s - var(--t)) both; }
+.sswing { transform-origin: 50% 0; animation: swing 2.2s ease-out calc(var(--d) + .5s - var(--t)) both; }
 @keyframes swing { 0% { transform: rotate(0); } 15% { transform: rotate(5deg); } 35% { transform: rotate(-3.5deg); } 55% { transform: rotate(2deg); } 75% { transform: rotate(-1deg); } 100% { transform: rotate(0); } }
 .ssway { transform-origin: 50% 100%; animation: sway 3.4s ease-in-out calc(-1 * var(--t)) infinite alternate; }
 @keyframes sway { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg); } }
@@ -302,6 +302,21 @@ text.tnum { font-size: 6.5px; font-weight: 700; fill: var(--kc2); }
 .sbird .wdown { animation: flapb .5s steps(1) infinite; } .sbird .wup { animation: flapa .5s steps(1) infinite; }
 @keyframes flapa { 50% { opacity: 0; } } @keyframes flapb { 0% { opacity: 0; } 50% { opacity: 1; } }
 .sgrain { mix-blend-mode: multiply; pointer-events: none; }
+.ssteam, .sglow, .sblink, .sbob, .sspin, .sfire, .ssnow, .spetal, .strain, .swipe, .sbell, .ssteam > * { transform-box: fill-box; }
+.ssteam > * { animation: steam 2.4s ease-out calc(var(--o, 0s) - var(--t)) infinite; }
+@keyframes steam { 0% { transform: translateY(4px); opacity: 0; } 30% { opacity: .85; } 100% { transform: translateY(-16px); opacity: 0; } }
+.sglow { animation: glow 2.6s ease-in-out calc(var(--o, 0s) - var(--t)) infinite alternate; } @keyframes glow { from { opacity: .55; } to { opacity: 1; } }
+.sblink { animation: blink 1.6s steps(1) calc(var(--o, 0s) - var(--t)) infinite; } @keyframes blink { 50% { opacity: .2; } }
+.sbob { animation: bob 1.8s ease-in-out calc(var(--o, 0s) - var(--t)) infinite alternate; } @keyframes bob { to { transform: translateY(-2.5px); } }
+.sspin { transform-box: view-box; animation: spin 24s linear calc(-1 * var(--t)) infinite; } @keyframes spin { to { transform: rotate(360deg); } }
+.sfire { transform-origin: center; animation: fire 3.3s ease-out calc(var(--o, 0s) - var(--t)) infinite; } @keyframes fire { 0% { transform: scale(.1); opacity: 0; } 10% { opacity: 1; } 60% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.15); opacity: 0; } }
+.ssnow { animation: snow 7s linear calc(var(--o, 0s) - var(--t)) infinite; } @keyframes snow { from { transform: translate(0, 0); } to { transform: translate(10px, 150px); } }
+.spetal { animation: petal 7s linear calc(var(--o, 0s) - var(--t)) infinite; } @keyframes petal { from { transform: translate(0, -10px) rotate(0); } to { transform: translate(-50px, 140px) rotate(320deg); } }
+.strain { animation: train 12s ease-in-out calc(1.2s - var(--t)) infinite backwards; } @keyframes train { 0% { transform: translateX(400px); } 25%, 70% { transform: translateX(0); } 100% { transform: translateX(-420px); } }
+.swipe { transform-origin: 0 50%; animation: wipe 5s linear calc(-1 * var(--t)) infinite; } @keyframes wipe { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.srain { animation: rain .6s linear infinite; } @keyframes rain { from { transform: translate(0, -20px); } to { transform: translate(-8px, 20px); } }
+.sappear { animation: appear .5s ease-out calc(var(--d) - var(--t)) both; } @keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+.sbell { animation: bell 4s ease-in-out calc(1.5s - var(--t)) infinite; } @keyframes bell { 0%, 60%, 100% { transform: rotate(0); } 70% { transform: rotate(6deg); } 82% { transform: rotate(-4deg); } 92% { transform: rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { .sart * { animation: none !important; } .sbird .wdown { opacity: 0; } }
 @media (prefers-color-scheme: dark) { .sart svg { filter: brightness(.88); } }
 .scene { display: grid; gap: 10px; }
@@ -546,7 +561,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     var p = jaParse(ja);
     return script === "furigana" ? p.ruby : esc(script === "kanji" ? p.kanji : script === "katakana" ? toKata(p.kana) : script === "romaji" ? jaRomaji(p.kana) : toHira(p.kana));
   }
-  function normAnswer(s) { return romajiToKana(toHira(String(s)).toLowerCase(), true).replace(/[\s。、！？!?.,，]/g, ""); }
+  function normAnswer(s) { return romajiToKana(toHira(String(s)).toLowerCase(), true).replace(/[\s。、！？!?.,，]/g, "").replace(/を/g, "お"); } // を tippt man meist als o
 
   function makeRng(seed) { // mulberry32 – für reproduzierbare Tests
     var a = seed >>> 0;
@@ -1104,7 +1119,8 @@ footer { color: var(--ink-soft); font-size: .78rem; }
   // SCENES["<stufe>-<einheit>"] = { title, cast, steps: [{who, ja, de} | {ask, choices, right, wrong?} | {ask, type: [hiragana]}] }
   // ja: Japanisch mit Furigana-Markup {Kanji|Lesung}; Texte von Claude, nicht muttersprachlich geprüft
   var EXTRAS = { tenin: { name: "Verkäuferin", mark: "店" }, ekiin: { name: "Bahnhofspersonal", mark: "駅" }, isha: { name: "Ärztin", mark: "医" },
-    sensei: { name: "Lehrerin", mark: "先" }, tomodachi: { name: "Yui", mark: "友" }, cook: { name: "Koch", mark: "料" } };
+    sensei: { name: "Lehrerin", mark: "先" }, tomodachi: { name: "Yui", mark: "友" }, cook: { name: "Koch", mark: "料" },
+    tabibito: { name: "Reisende", mark: "旅" }, kyaku: { name: "Kundin", mark: "客" }, yubin: { name: "Postbeamter", mark: "〒" } };
   var SCENES = {
     "kana-0": { title: "Ankunft", art: "airport", cast: ["kuro", "tetsu"], steps: [
       { who: "kuro", ja: "かあ！ こんにちは！", de: "Krah! Hallo!" },
@@ -1121,7 +1137,387 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       { ask: "Kuro fliegt los. Verabschiede dich: „Bis dann!“",
         choices: ["はじめまして！", "いただきます！", "じゃあ、またね！"], right: 2, wrong: "„はじめまして“ sagt man beim ersten Treffen – das war vorhin." },
       { who: "kuro", ja: "かあ！ またね！", de: "Krah! Bis dann!" }
+    ] },
+    "kana-1": { title: "Mit dem Zug", art: "station", cast: ["neji", "ekiin"], steps: [
+      { who: "neji", ja: "ぴぴっ！ ねじ です。 よろしく！", de: "(aus einem alten Pager) Piep piep! Ich bin Neji. Freut mich!" },
+      { ask: "Eine Stimme aus einem alten Pager! Stell dich vor: „Freut mich, dich kennenzulernen.“",
+        choices: ["はじめまして。", "おやすみなさい。", "いってきます。"], right: 0, wrong: "Das passt hier nicht – beim ersten Treffen sagt man はじめまして." },
+      { who: "neji", ja: "みせまで でんしゃ に のります。", de: "Bis zum Laden fahren wir mit dem Zug." },
+      { who: "ekiin", ja: "まもなく、 にばんせんに でんしゃが まいります。", de: "Auf Gleis 2 fährt gleich ein Zug ein." },
+      { ask: "Auf welchem Schild steht der Bahnhof „Ueno“?",
+        choices: ["うえだ", "うえの", "おおの"], right: 1, wrong: "Lies Zeichen für Zeichen: う・え・の." },
+      { who: "neji", ja: "うえの で おります。", de: "In Ueno steigen wir aus." },
+      { ask: "Der Zug ist voll, jemand steht im Weg. Sag höflich: „Entschuldigung.“",
+        choices: ["ごめんね！", "どうぞ。", "すみません。"], right: 2, wrong: "Bei Fremden sagt man すみません – ごめんね ist für Freunde." },
+      { who: "neji", ja: "つぎは うえの です。 おりましょう！", de: "Nächster Halt: Ueno. Lass uns aussteigen!" },
+      { who: "neji", ja: "だいじょうぶ？ つかれましたか？", de: "Alles okay? Bist du müde?" },
+      { ask: "Antworte Neji: „Ja, alles in Ordnung.“",
+        choices: ["はい、 だいじょうぶ です。", "いいえ、 けっこう です。", "いただきます。"], right: 0, wrong: "Neji will nur wissen, ob es dir gut geht: はい、だいじょうぶです." },
+      { who: "neji", ja: "よかった！ みせは ちかい です。", de: "Zum Glück! Der Laden ist ganz nah." }
+    ] },
+    "kana-2": { title: "Der Laden", art: "shop", cast: ["tetsu", "mochi"], steps: [
+      { who: "tetsu", ja: "いらっしゃいませ！ あたらしい てつだいの ひと ですね。", de: "Willkommen! Du bist die neue Hilfe, oder?" },
+      { ask: "Stell dich vor: „Freut mich. Auf gute Zusammenarbeit!“",
+        choices: ["いってきます。", "はじめまして。 よろしく おねがいします。", "ごちそうさまでした。"], right: 1, wrong: "„ごちそうさまでした“ sagt man nach dem Essen. Gegessen wird später!" },
+      { who: "tetsu", ja: "てつ です。 この みせで ラジオや テレビを なおします。", de: "Ich bin Tetsu. In diesem Laden reparieren wir Radios und Fernseher." },
+      { who: "mochi", ja: "にゃあ！ もち です。 よろしくね！", de: "Miau! Ich bin Mochi. Schön, dass du da bist!" },
+      { ask: "Mochi ist wirklich niedlich. Sag: „Wie süß!“",
+        choices: ["こわい！", "さむい！", "かわいい！"], right: 2, wrong: "Das heißt etwas anderes – Mochi guckt beleidigt. Süß ist かわいい." },
+      { who: "tetsu", ja: "これは あなたの エプロン です。", de: "Das ist deine Schürze." },
+      { ask: "Bedank dich höflich: „Vielen Dank.“",
+        choices: ["ありがとう ございます。", "すみません、 わかりません。", "さようなら。"], right: 0, wrong: "Höflich danken: ありがとうございます." },
+      { who: "mochi", ja: "にあいますね！", de: "Steht dir gut!" },
+      { who: "tetsu", ja: "あしたから よろしく おねがいします。", de: "Ab morgen zähle ich auf dich." },
+      { ask: "Zeig, dass du dich anstrengen wirst: „Ich gebe mein Bestes!“",
+        choices: ["いただきます！", "がんばります！", "おやすみなさい！"], right: 1, wrong: "„Ich gebe mein Bestes“ heißt がんばります." },
+      { who: "tetsu", ja: "いい へんじ です！", de: "Gute Antwort!" }
+    ] },
+    "kana-3": { title: "Erster Abend", art: "night", cast: ["hana"], steps: [
+      { who: "hana", ja: "こんばんは！ はな です。", de: "Guten Abend! Ich bin Hana." },
+      { ask: "Draußen ist es schon dunkel. Grüß Hana zurück.",
+        choices: ["おはよう ございます！", "こんばんは！", "こんにちは！"], right: 1, wrong: "Am Abend sagt man こんばんは – おはよう ist für den Morgen." },
+      { who: "hana", ja: "きょうは どう でしたか？", de: "Wie war dein Tag heute?" },
+      { ask: "Sag: „Es hat Spaß gemacht!“",
+        choices: ["つまらなかった です。", "しりません。", "たのしかった です！"], right: 2, wrong: "Wirklich? Kuro, Neji, Tetsu und Mochi wären traurig … Spaß gemacht: たのしかったです." },
+      { who: "hana", ja: "おちゃを どうぞ。", de: "Hier, ein Tee für dich." },
+      { ask: "Bedank dich bei Hana.",
+        choices: ["ありがとう！", "ちょっと まって！", "じゃあね！"], right: 0, wrong: "Danke sagt man mit ありがとう." },
+      { who: "hana", ja: "あしたも がんばりましょう。", de: "Morgen geben wir wieder unser Bestes." },
+      { who: "hana", ja: "そろそろ ねましょうか。", de: "Wollen wir langsam schlafen gehen?" },
+      { ask: "Wünsch Hana eine gute Nacht.",
+        choices: ["いってきます。", "ただいま。", "おやすみなさい。"], right: 2, wrong: "„ただいま“ sagt man, wenn man nach Hause kommt. Gute Nacht: おやすみなさい." },
+      { who: "hana", ja: "おやすみなさい。 また あした！", de: "Gute Nacht. Bis morgen!" }
+    ] },
+    "n5-0": { title: "Im Konbini", art: "konbini", cast: ["mochi", "tenin"], steps: [
+      { who: "mochi", ja: "お{腹|なか}が すきました！ コンビニで お{弁当|べんとう}を {買|か}いましょう。", de: "Ich hab Hunger! Lass uns im Konbini eine Lunchbox kaufen." },
+      { who: "tenin", ja: "いらっしゃいませ！", de: "Willkommen!" },
+      { ask: "Du hast eine Lunchbox ausgesucht. Sag an der Kasse: „Das hier, bitte.“",
+        choices: ["それは {何|なん}ですか。", "これを ください。", "いくらですか。"], right: 1, wrong: "Du willst es kaufen: これをください – „Das hier, bitte“." },
+      { who: "tenin", ja: "お{弁当|べんとう}は {温|あたた}めますか？", de: "Soll ich die Lunchbox aufwärmen?" },
+      { ask: "Mochi möchte sie warm. Sag: „Ja, bitte.“",
+        choices: ["はい、 お{願|ねが}いします。", "いいえ、 {大丈夫|だいじょうぶ}です。", "いただきます。"], right: 0, wrong: "Mochi will sie warm – also „Ja, bitte“: はい、お願いします." },
+      { who: "tenin", ja: "{全部|ぜんぶ}で {五百|ごひゃく}{円|えん}です。", de: "Zusammen 500 Yen." },
+      { ask: "Wie viel kostet es? Wähle „500 Yen“.",
+        choices: ["ごじゅうえん", "ごせんえん", "ごひゃくえん"], right: 2, wrong: "Hör nochmal hin: ご・ひゃく – 5 × 100." },
+      { who: "mochi", ja: "お{金|かね}は わたしの {財布|さいふ}から！", de: "Ich zahle – aus meinem Geldbeutel!" },
+      { who: "tenin", ja: "ありがとうございました！", de: "Vielen Dank!" },
+      { ask: "Beim Gehen: Bedank dich bei der Verkäuferin.",
+        choices: ["いらっしゃいませ。", "ありがとうございます。", "もしもし。"], right: 1, wrong: "„いらっしゃいませ“ sagt nur das Personal – du sagst ありがとうございます." },
+      { who: "mochi", ja: "{温|あたた}かい お{弁当|べんとう}、 {美味|おい}しそう！", de: "Warme Lunchbox – sieht lecker aus!" }
+    ] },
+    "n5-1": { title: "Familienfotos", art: "room", cast: ["hana", "mochi"], steps: [
+      { who: "hana", ja: "これは わたしの {家族|かぞく}の {写真|しゃしん}です。", de: "Das sind Fotos von meiner Familie." },
+      { who: "hana", ja: "これは {父|ちち}で、 これは {母|はは}です。", de: "Das ist mein Vater, und das ist meine Mutter." },
+      { ask: "Hana zeigt auf einen jungen Mann. Frag: „Ist das dein älterer Bruder?“",
+        choices: ["お{父|とう}さん ですか。", "お{兄|にい}さん ですか。", "お{姉|ねえ}さん ですか。"], right: 1, wrong: "Er ist jung und ein Mann – also お兄さん." },
+      { who: "hana", ja: "はい、 {兄|あに}です。 {東京|とうきょう}の {会社|かいしゃ}で {働|はたら}いています。", de: "Ja, mein älterer Bruder. Er arbeitet bei einer Firma in Tokio." },
+      { who: "hana", ja: "ご{兄弟|きょうだい}は いますか？", de: "Hast du Geschwister?" },
+      { ask: "Antworte: „Ich habe eine jüngere Schwester.“",
+        choices: ["{妹|いもうと}が います。", "{妹|いもうと}が あります。", "{妹|いもうと}です。"], right: 0, wrong: "Für Menschen und Tiere nimmt man います, nicht あります." },
+      { who: "hana", ja: "{妹|いもうと}さんは {何歳|なんさい}ですか？", de: "Wie alt ist deine Schwester?" },
+      { ask: "Sie ist zehn. Wähle „zehn Jahre alt“.",
+        choices: ["じゅうにん です。", "とおか です。", "じゅっさい です。"], right: 2, wrong: "じゅうにん sind zehn Personen, とおか ist der Zehnte. Alter zählt man mit さい." },
+      { who: "hana", ja: "いい {写真|しゃしん}ですね。 こんど {見|み}せてください！", de: "Schöne Fotos! Zeig mir deine auch mal." },
+      { who: "mochi", ja: "わたしの {家族|かぞく}は、 みんなです！", de: "Meine Familie – das seid ihr alle!" }
+    ] },
+    "n5-2": { title: "Im Ramenladen", art: "ramen", cast: ["tetsu", "cook"], steps: [
+      { who: "tetsu", ja: "ここの ラーメンは {東京|とうきょう}で {一番|いちばん} {美味|おい}しいです！", de: "Die Ramen hier sind die besten in Tokio!" },
+      { who: "cook", ja: "いらっしゃい！ {何|なに}に しますか？", de: "Willkommen! Was darf’s sein?" },
+      { ask: "Bestell für euch beide: „Zwei Ramen, bitte.“",
+        choices: ["ラーメンを {二人|ふたり} ください。", "ラーメンを {二|ふた}つ ください。", "ラーメンは {二時|にじ}です。"], right: 1, wrong: "Dinge zählt man mit つ: 二つ. 二人 zählt Personen." },
+      { who: "cook", ja: "{飲|の}み{物|もの}は？", de: "Und zu trinken?" },
+      { ask: "Du möchtest Wasser: „Wasser, bitte.“",
+        choices: ["お{酒|さけ}を ください。", "お{茶|ちゃ}は {嫌|きら}いです。", "お{水|みず}を ください。"], right: 2, wrong: "お酒 ist Alkohol – und Tetsu muss heute noch Radios reparieren. Wasser: お水." },
+      { who: "cook", ja: "はい、 お{待|ま}たせしました！", de: "Bitte sehr, danke fürs Warten!" },
+      { ask: "Vor dem Essen sagt man …",
+        choices: ["いただきます！", "ごちそうさまでした！", "おやすみなさい！"], right: 0, wrong: "ごちそうさまでした kommt erst nach dem Essen. Davor: いただきます." },
+      { who: "tetsu", ja: "{熱|あつ}いですから、 {気|き}を つけて。 どうですか？", de: "Vorsicht, heiß. Und, wie ist es?" },
+      { ask: "Es schmeckt super. Sag: „Lecker!“",
+        choices: ["まずいです。", "{美味|おい}しいです！", "{辛|から}すぎます。"], right: 1, wrong: "Oh nein – der Koch schaut ganz traurig. Lecker heißt 美味しい." },
+      { who: "cook", ja: "ありがとうございます！", de: "Vielen Dank!" }
+    ] },
+    "n5-3": { title: "Uhrzeit und Verabredung", art: "plaza", cast: ["tomodachi", "oto"], steps: [
+      { who: "tomodachi", ja: "こんにちは！ ゆいです。 {大学|だいがく}の {学生|がくせい}です。", de: "Hallo! Ich bin Yui. Ich studiere an der Uni." },
+      { who: "tomodachi", ja: "{明日|あした}、 {一緒|いっしょ}に {映画|えいが}を {見|み}ませんか？", de: "Wollen wir morgen zusammen einen Film sehen?" },
+      { ask: "Sag zu: „Ja, gern!“",
+        choices: ["いいえ、 {結構|けっこう}です。", "{映画|えいが}は {何|なん}ですか。", "ええ、 いいですね！"], right: 2, wrong: "Du willst ja mit – „Ja, gern“: ええ、いいですね." },
+      { who: "tomodachi", ja: "{映画|えいが}は {三時半|さんじはん}からです。", de: "Der Film fängt um halb vier an." },
+      { who: "oto", ja: "ピッ！ {三時半|さんじはん}、 {録音|ろくおん}しました。", de: "Piep! Halb vier – aufgenommen." },
+      { ask: "Wann fängt der Film an? Wähle „halb vier“.",
+        choices: ["{三時半|さんじはん}", "{三時|さんじ}", "{四時半|よじはん}"], right: 0, wrong: "Yui hat 三時半 gesagt – drei Uhr und eine halbe Stunde." },
+      { who: "tomodachi", ja: "じゃあ、 {三時|さんじ}に {駅|えき}の {前|まえ}で {会|あ}いましょう。", de: "Dann treffen wir uns um drei vor dem Bahnhof." },
+      { ask: "Wo trefft ihr euch?",
+        choices: ["{公園|こうえん}の {中|なか}", "{駅|えき}の {後|うし}ろ", "{駅|えき}の {前|まえ}"], right: 2, wrong: "前 heißt „vor“ – vor dem Bahnhof: 駅の前." },
+      { who: "oto", ja: "{遅|おく}れないでね！ {時計|とけい}を {見|み}てね。", de: "Komm nicht zu spät! Schau auf die Uhr." },
+      { ask: "Verabschiede dich von Yui: „Bis morgen!“",
+        choices: ["また {明日|あした}！", "はじめまして！", "いってらっしゃい！"], right: 0, wrong: "Bis morgen heißt また明日." }
+    ] },
+    "n5-4": { title: "Wochentage im Laden", art: "shop", cast: ["tetsu", "neji", "mochi"], steps: [
+      { who: "tetsu", ja: "この {店|みせ}は {月曜日|げつようび}から {金曜日|きんようび}まで {開|あ}いています。", de: "Der Laden hat von Montag bis Freitag geöffnet." },
+      { who: "neji", ja: "{土曜日|どようび}は {午前|ごぜん}だけです！", de: "Samstags nur vormittags!" },
+      { ask: "Ein Kunde fragt, ob am Sonntag geöffnet ist. Antworte richtig.",
+        choices: ["はい、 {日曜日|にちようび}も {開|あ}いています。", "いいえ、 {日曜日|にちようび}は {休|やす}みです。", "{日曜日|にちようび}は {水曜日|すいようび}です。"], right: 1, wrong: "Sonntag ist Ruhetag: いいえ、日曜日は休みです." },
+      { who: "tetsu", ja: "{今日|きょう}は {何曜日|なんようび}ですか？", de: "Welcher Wochentag ist heute?" },
+      { ask: "Heute ist Mittwoch. Antworte.",
+        choices: ["{木曜日|もくようび}です。", "{火曜日|かようび}です。", "{水曜日|すいようび}です。"], right: 2, wrong: "Mittwoch ist der Tag des Wassers: 水曜日." },
+      { who: "neji", ja: "カレンダーを {見|み}て！ {来週|らいしゅう}の {火曜日|かようび}は {休|やす}みです。", de: "Schau auf den Kalender! Nächste Woche Dienstag ist frei." },
+      { ask: "Wie sagt man „nächste Woche“?",
+        choices: ["{来週|らいしゅう}", "{先週|せんしゅう}", "{今週|こんしゅう}"], right: 0, wrong: "先週 ist letzte Woche, 今週 diese Woche – nächste: 来週." },
+      { who: "tetsu", ja: "{毎日|まいにち} ありがとう。 {明日|あした}も よろしく。", de: "Danke für jeden Tag. Auf morgen!" },
+      { who: "mochi", ja: "{休|やす}みの {日|ひ}は {一緒|いっしょ}に {遊|あそ}びましょう！", de: "Am freien Tag spielen wir zusammen!" }
+    ] },
+    "n5-5": { title: "Regenwetter", art: "rain", cast: ["oto", "hana"], steps: [
+      { who: "oto", ja: "ザーザー… {雨|あめ}の {音|おと}です。", de: "Rauschen … das ist der Regen." },
+      { who: "hana", ja: "あ、 {雨|あめ}が {降|ふ}っていますね。", de: "Oh, es regnet ja." },
+      { ask: "Du hast keinen Schirm dabei. Frag Hana: „Hast du einen Regenschirm?“",
+        choices: ["{雨|あめ}が {好|す}きですか。", "{傘|かさ}が ありますか。", "{傘|かさ}は {何色|なにいろ}ですか。"], right: 1, wrong: "Schirm heißt 傘 – „Gibt es …?“: 傘がありますか." },
+      { who: "hana", ja: "はい、 {二本|にほん} あります。 どうぞ！", de: "Ja, ich habe zwei. Bitte!" },
+      { ask: "Bedank dich: „Danke, das hilft mir!“",
+        choices: ["ありがとう、 {助|たす}かります！", "いいえ、 {結構|けっこう}です。", "ちょっと {待|ま}って ください。"], right: 0, wrong: "Du brauchst den Schirm doch – ありがとう、助かります!" },
+      { who: "hana", ja: "{天気予報|てんきよほう}では、 {午後|ごご}は {晴|は}れです。", de: "Laut Wetterbericht wird es am Nachmittag sonnig." },
+      { ask: "Wie wird das Wetter am Nachmittag?",
+        choices: ["{雪|ゆき}", "{曇|くも}り", "{晴|は}れ"], right: 2, wrong: "Hana hat 晴れ gesagt – sonnig." },
+      { who: "oto", ja: "でも、 {風|かぜ}が {強|つよ}いです。 {寒|さむ}い！", de: "Aber der Wind ist stark. Kalt!" },
+      { who: "hana", ja: "{温|あたた}かい お{茶|ちゃ}を {飲|の}みましょう。", de: "Lass uns einen warmen Tee trinken." }
+    ] },
+    "n5-6": { title: "Wegbeschreibung am Bahnhof", art: "station", cast: ["tabibito", "neji"], steps: [
+      { who: "tabibito", ja: "すみません、 {郵便局|ゆうびんきょく}は どこですか？", de: "Entschuldigung, wo ist die Post?" },
+      { who: "neji", ja: "ピピッ。 {地図|ちず}を {見|み}ます… {出口|でぐち}を {出|で}て、 まっすぐです。", de: "Piep. Ich schau auf die Karte … Aus dem Ausgang raus und geradeaus." },
+      { ask: "Erkläre der Reisenden: „Geradeaus.“",
+        choices: ["{右|みぎ}です。", "まっすぐです。", "{左|ひだり}です。"], right: 1, wrong: "Geradeaus heißt まっすぐ." },
+      { who: "neji", ja: "{二|ふた}つ{目|め}の {角|かど}を {右|みぎ}に {曲|ま}がります。", de: "An der zweiten Ecke biegt man rechts ab." },
+      { ask: "In welche Richtung geht es an der zweiten Ecke?",
+        choices: ["{左|ひだり}", "{後|うし}ろ", "{右|みぎ}"], right: 2, wrong: "Neji hat 右 gesagt – rechts." },
+      { who: "tabibito", ja: "{遠|とお}いですか？", de: "Ist es weit?" },
+      { ask: "Es ist nicht weit. Antworte: „Nein, es ist nah.“",
+        choices: ["いいえ、 {近|ちか}いです。", "はい、 {遠|とお}いです。", "いいえ、 {高|たか}いです。"], right: 0, wrong: "高い heißt teuer oder hoch – nah ist 近い." },
+      { who: "tabibito", ja: "ありがとうございます！ {助|たす}かりました。", de: "Vielen Dank! Sie haben mir sehr geholfen." },
+      { who: "neji", ja: "{道案内|みちあんない}、 {上手|じょうず}ですね！", de: "Du kannst richtig gut den Weg erklären!" }
+    ] },
+    "n5-7": { title: "Kleidung und Farben", art: "clothes", cast: ["mochi", "tenin"], steps: [
+      { who: "mochi", ja: "{新|あたら}しい {服|ふく}を {買|か}いに {来|き}ました！", de: "Wir sind gekommen, um neue Kleidung zu kaufen!" },
+      { who: "tenin", ja: "いらっしゃいませ。 どんな {服|ふく}を お{探|さが}しですか？", de: "Willkommen. Was für Kleidung suchen Sie?" },
+      { ask: "Du suchst einen Pullover: „Ich suche einen Pullover.“",
+        choices: ["セーターを {洗|あら}っています。", "セーターは {高|たか}いです。", "セーターを {探|さが}しています。"], right: 2, wrong: "Suchen heißt 探す – セーターを探しています." },
+      { who: "tenin", ja: "{何色|なにいろ}が いいですか？", de: "Welche Farbe hätten Sie gern?" },
+      { ask: "Du möchtest Rot. Tippe „rot“ auf Japanisch – Rōmaji wird automatisch zu Hiragana.", type: ["あか", "あかいろ", "あかいの"] },
+      { who: "tenin", ja: "こちらは いかがですか？ {着|き}てみてください。", de: "Wie wäre dieser hier? Probieren Sie ihn an." },
+      { who: "mochi", ja: "とても {似合|にあ}います！", de: "Steht dir super!" },
+      { ask: "Frag nach dem Preis: „Wie viel kostet das?“",
+        choices: ["いつですか。", "いくらですか。", "どこですか。"], right: 1, wrong: "いつ heißt wann, どこ wo – der Preis: いくら." },
+      { who: "tenin", ja: "{三千|さんぜん}{円|えん}です。", de: "3000 Yen." },
+      { ask: "Tippe den Preis „3000“ auf Japanisch.", type: ["さんぜん", "さんぜんえん"] },
+      { who: "mochi", ja: "{安|やす}い！ {買|か}いましょう！", de: "Günstig! Kaufen wir ihn!" }
+    ] },
+    "n5-8": { title: "Reparatur im Laden", art: "shop", cast: ["kyaku", "tetsu", "neji"], steps: [
+      { who: "kyaku", ja: "すみません、 この ラジオが {壊|こわ}れました。", de: "Entschuldigung, dieses Radio ist kaputt." },
+      { who: "tetsu", ja: "ちょっと {見|み}せてください。", de: "Zeigen Sie mal her." },
+      { ask: "Beruhige die Kundin: „Kein Problem.“",
+        choices: ["{大変|たいへん}です。", "{危|あぶ}ないです。", "{大丈夫|だいじょうぶ}です。"], right: 2, wrong: "Das klingt eher beunruhigend – kein Problem heißt 大丈夫です." },
+      { who: "neji", ja: "ピピッ！ {電池|でんち}が ありません。", de: "Piep! Da sind keine Batterien drin." },
+      { who: "tetsu", ja: "{新|あたら}しい {電池|でんち}を {入|い}れます。", de: "Ich lege neue Batterien ein." },
+      { ask: "Tetsu braucht zwei Batterien. Tippe „zwei (Stück)“.", type: ["ふたつ"] },
+      { who: "kyaku", ja: "{音|おと}が {出|で}ました！ いくらですか？", de: "Es spielt wieder! Was macht das?" },
+      { who: "tetsu", ja: "{二百|にひゃく}{円|えん}です。", de: "200 Yen." },
+      { ask: "Tippe den Preis „200“ auf Japanisch.", type: ["にひゃく", "にひゃくえん"] },
+      { who: "kyaku", ja: "ありがとうございました！ また {来|き}ます。", de: "Vielen Dank! Ich komme wieder." },
+      { ask: "Verabschiede die Kundin höflich.",
+        choices: ["いらっしゃいませ！", "ありがとうございました！", "いってきます！"], right: 1, wrong: "Beim Abschied im Laden: ありがとうございました!" }
+    ] },
+    "n5-9": { title: "Beim Arzt", art: "clinic", cast: ["hana", "isha"], steps: [
+      { who: "hana", ja: "{顔|かお}が {赤|あか}いですよ。 {大丈夫|だいじょうぶ}？", de: "Du bist ganz rot im Gesicht. Alles okay?" },
+      { ask: "Dir geht es nicht gut. Sag: „Ich habe Kopfschmerzen.“",
+        choices: ["お{腹|なか}が すきました。", "{頭|あたま}が {痛|いた}いです。", "{元気|げんき}です。"], right: 1, wrong: "Kopf heißt 頭, wehtun 痛い: 頭が痛いです." },
+      { who: "hana", ja: "{病院|びょういん}に {行|い}きましょう。", de: "Lass uns ins Krankenhaus gehen." },
+      { who: "isha", ja: "どうしましたか？", de: "Was fehlt Ihnen?" },
+      { ask: "Du glaubst, du bist erkältet. Tippe „Erkältung“ (kaze).", type: ["かぜ", "かぜです"] },
+      { who: "isha", ja: "{熱|ねつ}が あります。 {風邪|かぜ}ですね。", de: "Sie haben Fieber. Das ist eine Erkältung." },
+      { who: "isha", ja: "この {薬|くすり}を {一日|いちにち} {三回|さんかい} {飲|の}んでください。", de: "Nehmen Sie diese Medizin dreimal am Tag." },
+      { ask: "Wie oft am Tag? Tippe „dreimal“ (san-kai).", type: ["さんかい"] },
+      { who: "isha", ja: "{今日|きょう}は ゆっくり {休|やす}んでください。", de: "Ruhen Sie sich heute gut aus." },
+      { ask: "Bedank dich bei der Ärztin.",
+        choices: ["いただきます。", "ごめんなさい。", "ありがとうございました。"], right: 2, wrong: "Für die Hilfe dankt man: ありがとうございました." },
+      { who: "hana", ja: "お{大事|だいじ}に！", de: "Gute Besserung!" }
+    ] },
+    "n5-10": { title: "Sprachkurs", art: "classroom", cast: ["sensei", "tomodachi"], steps: [
+      { who: "sensei", ja: "みなさん、 おはようございます。", de: "Guten Morgen, alle zusammen." },
+      { ask: "Grüß die Lehrerin am Morgen.",
+        choices: ["おはようございます。", "こんばんは。", "おやすみなさい。"], right: 0, wrong: "Am Morgen: おはようございます." },
+      { who: "sensei", ja: "{今日|きょう}は {漢字|かんじ}を {勉強|べんきょう}します。", de: "Heute lernen wir Kanji." },
+      { who: "sensei", ja: "これは「{山|やま}」です。 {読|よ}んでください。", de: "Das ist das Kanji für „Berg“. Lies es bitte vor." },
+      { ask: "Wie liest man 山 (Berg)? Tippe die Lesung.", type: ["やま"] },
+      { who: "tomodachi", ja: "{先生|せんせい}、 {質問|しつもん}が あります！", de: "Frau Lehrerin, ich habe eine Frage!" },
+      { who: "sensei", ja: "はい、 どうぞ。 「{川|かわ}」は {何|なん}と {読|よ}みますか？", de: "Ja, bitte. – Und wie liest man das Kanji für „Fluss“?" },
+      { ask: "Die Lehrerin fragt dich: Wie liest man 川 (Fluss)? Tippe die Lesung.", type: ["かわ"] },
+      { who: "sensei", ja: "{宿題|しゅくだい}は {作文|さくぶん}です。 {来週|らいしゅう} {出|だ}してください。", de: "Die Hausaufgabe ist ein Aufsatz. Bitte nächste Woche abgeben." },
+      { ask: "Du hast nicht alles verstanden. Sag: „Bitte noch einmal.“",
+        choices: ["もう {分|わ}かりました。", "もう{一度|いちど} お{願|ねが}いします。", "{結構|けっこう}です。"], right: 1, wrong: "Noch einmal, bitte: もう一度お願いします." },
+      { who: "tomodachi", ja: "{一緒|いっしょ}に {練習|れんしゅう}しましょう！", de: "Lass uns zusammen üben!" }
+    ] },
+    "n5-11": { title: "Hobbys mit Oto", art: "karaoke", cast: ["oto", "tomodachi"], steps: [
+      { who: "oto", ja: "{今日|きょう}は カラオケです！ {歌|うた}が {大好|だいす}きです！", de: "Heute geht’s zum Karaoke! Ich liebe Lieder!" },
+      { who: "tomodachi", ja: "{趣味|しゅみ}は {何|なん}ですか？", de: "Was ist dein Hobby?" },
+      { ask: "Antworte: „Musik hören.“",
+        choices: ["{音楽|おんがく}を {食|た}べることです。", "{音楽|おんがく}を {聞|き}くことです。", "{音楽|おんがく}は {嫌|きら}いです。"], right: 1, wrong: "Musik isst man nicht – man hört sie: 聞く." },
+      { who: "oto", ja: "わたしは カセットですから、 {聞|き}くのが {上手|じょうず}です！", de: "Ich bin eine Kassette – zuhören kann ich richtig gut!" },
+      { who: "tomodachi", ja: "ギターも {弾|ひ}けますか？", de: "Kannst du auch Gitarre spielen?" },
+      { ask: "Du kannst ein bisschen Gitarre: „Ein bisschen.“",
+        choices: ["{少|すこ}し {弾|ひ}けます。", "{少|すこ}し {食|た}べます。", "とても {高|たか}いです。"], right: 0, wrong: "„Ein bisschen spielen können“: 少し弾けます." },
+      { who: "oto", ja: "じゃあ、 {一緒|いっしょ}に {歌|うた}いましょう！", de: "Dann lass uns zusammen singen!" },
+      { ask: "Tippe „singen“ auf Japanisch (Wörterbuchform, uta-u).", type: ["うたう"] },
+      { who: "tomodachi", ja: "{楽|たの}しかった！ また {来|き}ましょう。", de: "Das hat Spaß gemacht! Lass uns wiederkommen." },
+      { ask: "Sag: „Ja, unbedingt!“",
+        choices: ["いいえ、 {大丈夫|だいじょうぶ}です。", "すみません、 {分|わ}かりません。", "はい、 ぜひ！"], right: 2, wrong: "„Ja, unbedingt“ heißt はい、ぜひ!" }
+    ] },
+    "n5-12": { title: "Post mit Kuro", art: "post", cast: ["kuro", "yubin"], steps: [
+      { who: "kuro", ja: "かあ！ {葉書|はがき}を {出|だ}しに {行|い}きましょう。", de: "Krah! Lass uns die Postkarte abschicken." },
+      { who: "kuro", ja: "ここが {郵便局|ゆうびんきょく}です。", de: "Hier ist die Post." },
+      { who: "yubin", ja: "いらっしゃいませ。", de: "Willkommen." },
+      { ask: "Du brauchst Briefmarken: „Briefmarken, bitte.“",
+        choices: ["{切符|きっぷ}を ください。", "{切手|きって}を ください。", "{葉書|はがき}を {読|よ}みます。"], right: 1, wrong: "切符 ist eine Fahrkarte – fast gleich, aber für den Zug. Briefmarke: 切手." },
+      { who: "yubin", ja: "どちらまでですか？", de: "Wohin soll sie gehen?" },
+      { ask: "Die Karte geht nach Deutschland (ドイツ). Antworte.",
+        choices: ["ドイツから {来|き}ました。", "ドイツ{語|ご}です。", "ドイツまでです。"], right: 2, wrong: "まで heißt „bis nach“: ドイツまでです." },
+      { who: "yubin", ja: "{葉書|はがき}は {百|ひゃく}{円|えん}です。", de: "Die Postkarte kostet 100 Yen." },
+      { ask: "Tippe den Preis „100“ auf Japanisch.", type: ["ひゃく", "ひゃくえん"] },
+      { who: "kuro", ja: "{住所|じゅうしょ}と {名前|なまえ}を {書|か}きましたか？", de: "Hast du Adresse und Namen geschrieben?" },
+      { ask: "Ja, hast du: „Ja, habe ich geschrieben.“",
+        choices: ["はい、 {書|か}きました。", "はい、 {読|よ}みました。", "いいえ、 {聞|き}きました。"], right: 0, wrong: "Schreiben heißt 書く – はい、書きました." },
+      { who: "kuro", ja: "じゃあ、 ポストに {入|い}れましょう。 かあ！", de: "Dann ab in den Briefkasten. Krah!" }
+    ] },
+    "n5-13": { title: "Wohnung und Zimmer", art: "room", cast: ["hana", "neji"], steps: [
+      { who: "hana", ja: "ここが あなたの {部屋|へや}です。", de: "Das hier ist dein Zimmer." },
+      { who: "neji", ja: "{狭|せま}いですが、 {窓|まど}が {大|おお}きいです！", de: "Es ist eng, aber das Fenster ist groß!" },
+      { ask: "Wie findest du das Zimmer? „Hell und schön.“",
+        choices: ["{暗|くら}くて {汚|きたな}いです。", "{明|あか}るくて きれいです。", "{高|たか}くて {遠|とお}いです。"], right: 1, wrong: "Hell ist 明るい, schön きれい: 明るくてきれいです." },
+      { who: "hana", ja: "{机|つくえ}と {椅子|いす}と ベッドが あります。", de: "Es gibt einen Schreibtisch, einen Stuhl und ein Bett." },
+      { ask: "Worauf schläfst du? Tippe „Bett“ (Katakana-Wort – Rōmaji geht auch: beddo).", type: ["べっど"] },
+      { who: "neji", ja: "トイレと お{風呂|ふろ}は {廊下|ろうか}の {右|みぎ}です。", de: "Toilette und Bad sind rechts im Flur." },
+      { ask: "Wo ist die Toilette?",
+        choices: ["{廊下|ろうか}の {左|ひだり}", "{台所|だいどころ}の {中|なか}", "{廊下|ろうか}の {右|みぎ}"], right: 2, wrong: "Neji hat 右 gesagt – rechts im Flur." },
+      { who: "hana", ja: "{台所|だいどころ}の {冷蔵庫|れいぞうこ}も {使|つか}って いいですよ。", de: "Den Kühlschrank in der Küche darfst du auch benutzen." },
+      { who: "hana", ja: "はい、 {鍵|かぎ}です。", de: "Hier ist der Schlüssel." },
+      { ask: "Bedank dich für den Schlüssel.",
+        choices: ["ありがとうございます。", "いってきます。", "いらっしゃいませ。"], right: 0, wrong: "Danke sagst du mit ありがとうございます." }
+    ] },
+    "n5-14": { title: "Bestellen im Restaurant", art: "restaurant", cast: ["tenin", "mochi", "tetsu"], steps: [
+      { who: "tenin", ja: "いらっしゃいませ。 {何名様|なんめいさま}ですか？", de: "Willkommen. Wie viele Personen?" },
+      { ask: "Ihr seid zu dritt. Tippe „drei Personen“ (san-nin).", type: ["さんにん", "さんにんです"] },
+      { who: "tenin", ja: "こちらへ どうぞ。 メニューです。", de: "Hier entlang, bitte. Die Speisekarte." },
+      { who: "mochi", ja: "わたしは {魚|さかな}が {食|た}べたいです！", de: "Ich möchte Fisch essen!" },
+      { who: "tetsu", ja: "わたしは カレーに します。", de: "Ich nehme das Curry." },
+      { ask: "Du möchtest Hähnchen. Bestelle: „Ich nehme das Hähnchen.“",
+        choices: ["{豚肉|ぶたにく}に します。", "{牛乳|ぎゅうにゅう}に します。", "{鶏肉|とりにく}に します。"], right: 2, wrong: "Hähnchen ist 鶏肉 – 豚肉 ist Schwein, 牛乳 Milch." },
+      { who: "tenin", ja: "お{飲|の}み{物|もの}は いかがですか？", de: "Möchten Sie etwas trinken?" },
+      { ask: "Du möchtest Kaffee. Tippe „Kaffee“ (Katakana-Wort, Rōmaji: ko-hi-).", type: ["こーひー"] },
+      { who: "tetsu", ja: "すみません、 お{会計|かいけい} お{願|ねが}いします。", de: "Entschuldigung, die Rechnung bitte." },
+      { ask: "Nach dem Essen sagst du …",
+        choices: ["いただきます。", "ごちそうさまでした。", "はじめまして。"], right: 1, wrong: "いただきます ist vor dem Essen. Danach: ごちそうさまでした." },
+      { who: "tenin", ja: "ありがとうございました！", de: "Vielen Dank!" }
+    ] },
+    "n5-15": { title: "Ausflug in den Park", art: "park", cast: ["hana", "mochi", "oto"], steps: [
+      { who: "hana", ja: "{今日|きょう}は いい {天気|てんき}ですね。 {公園|こうえん}を {散歩|さんぽ}しましょう。", de: "Schönes Wetter heute. Lass uns im Park spazieren gehen." },
+      { who: "mochi", ja: "{桜|さくら}が {咲|さ}いています！ きれい！", de: "Die Kirschbäume blühen! Wie schön!" },
+      { ask: "Wann blühen Kirschbäume? Tippe „Frühling“ (haru).", type: ["はる"] },
+      { who: "oto", ja: "{鳥|とり}の {声|こえ}が {聞|き}こえます。", de: "Ich höre die Vögel singen." },
+      { ask: "Am Teich: „Da sind viele Fische!“",
+        choices: ["{魚|さかな}が たくさん あります！", "{魚|さかな}が たくさん います！", "{魚|さかな}を たくさん {食|た}べます！"], right: 1, wrong: "Lebende Fische „sind da“ mit います, nicht あります." },
+      { who: "hana", ja: "お{弁当|べんとう}を {食|た}べましょう。", de: "Lass uns die Lunchboxen essen." },
+      { who: "mochi", ja: "おにぎりを {四|よっ}つ {持|も}って きました！", de: "Ich hab vier Onigiri mitgebracht!" },
+      { ask: "Wie viele Onigiri? Tippe „vier (Stück)“ (yottsu).", type: ["よっつ"] },
+      { who: "mochi", ja: "あっちの {池|いけ}まで {走|はし}りましょう！", de: "Lass uns zum Teich da drüben rennen!" },
+      { ask: "Mochi rennt zu nah ans Wasser. Ruf: „Vorsicht, gefährlich!“",
+        choices: ["{危|あぶ}ない！", "{楽|たの}しい！", "{美味|おい}しい！"], right: 0, wrong: "Gefährlich heißt 危ない!" },
+      { who: "hana", ja: "モチ、 {待|ま}って！", de: "Mochi, warte!" }
+    ] },
+    "n5-16": { title: "Telefonieren", art: "room", cast: ["neji", "tomodachi"], steps: [
+      { who: "neji", ja: "ピピッ！ {電話|でんわ}ですよ！", de: "Piep! Das Telefon klingelt!" },
+      { ask: "Du gehst ran. Was sagt man am Telefon? Tippe es (moshimoshi).", type: ["もしもし"] },
+      { who: "tomodachi", ja: "もしもし、 ゆいです。 {今|いま}、 {話|はな}せますか？", de: "Hallo, hier ist Yui. Kannst du gerade sprechen?" },
+      { ask: "Antworte: „Ja, kein Problem.“",
+        choices: ["いいえ、 {元気|げんき}です。", "はい、 {大丈夫|だいじょうぶ}です。", "はい、 {失礼|しつれい}します。"], right: 1, wrong: "Kein Problem: はい、大丈夫です." },
+      { who: "tomodachi", ja: "{土曜日|どようび}に {誕生日|たんじょうび}の パーティーを します。 {来|き}ませんか？", de: "Am Samstag feiere ich Geburtstag. Kommst du?" },
+      { ask: "Sag zu: „Ich komme gern!“",
+        choices: ["ぜひ {来|き}ます！", "{行|い}きません！", "ぜひ {行|い}きます！"], right: 2, wrong: "Aus deiner Sicht gehst du hin: 行きます." },
+      { who: "tomodachi", ja: "{六時|ろくじ}からです。", de: "Ab sechs Uhr." },
+      { ask: "Um wie viel Uhr? Tippe „sechs Uhr“ (roku-ji).", type: ["ろくじ", "ろくじから"] },
+      { who: "tomodachi", ja: "じゃあ、 また {土曜日|どようび}に！", de: "Dann bis Samstag!" },
+      { who: "neji", ja: "{電話|でんわ}を {切|き}る ときは「{失礼|しつれい}します」ですよ。", de: "Beim Auflegen sagt man übrigens „失礼します“." }
+    ] },
+    "n5-17": { title: "Geburtstag und Geschenke", art: "party", cast: ["tomodachi", "mochi", "hana"], steps: [
+      { who: "tomodachi", ja: "{来|き}てくれて ありがとう！", de: "Danke, dass du gekommen bist!" },
+      { ask: "Gratuliere Yui: „Alles Gute zum Geburtstag!“",
+        choices: ["あけまして おめでとう！", "お{誕生日|たんじょうび} おめでとう！", "お{疲|つか}れさま！"], right: 1, wrong: "あけましておめでとう sagt man zu Neujahr. Geburtstag: お誕生日おめでとう!" },
+      { who: "mochi", ja: "プレゼントを {持|も}って きました！", de: "Ich habe ein Geschenk mitgebracht!" },
+      { ask: "Was sagt man beim Überreichen? Tippe „bitte (sehr)“ (douzo).", type: ["どうぞ"] },
+      { who: "tomodachi", ja: "わあ、 {可愛|かわい}い ハンカチ！ ありがとう！", de: "Wow, ein süßes Taschentuch! Danke!" },
+      { who: "hana", ja: "ゆいさんは {何歳|なんさい}に なりましたか？", de: "Wie alt bist du geworden, Yui?" },
+      { who: "tomodachi", ja: "{二十歳|はたち}です！", de: "Zwanzig!" },
+      { ask: "„20 Jahre alt“ hat ein eigenes Wort. Tippe es (hatachi).", type: ["はたち"] },
+      { who: "hana", ja: "ケーキが あります。 {大|おお}きいのと {小|ちい}さいの、 どっちが いいですか？", de: "Es gibt Kuchen. Möchtest du das große oder das kleine Stück?" },
+      { ask: "Du möchtest das kleine Stück: „Das kleine, bitte.“",
+        choices: ["{小|ちい}さいのを お{願|ねが}いします。", "{大|おお}きいのを お{願|ねが}いします。", "{小|ちい}さいのは {嫌|きら}いです。"], right: 0, wrong: "Klein ist 小さい: 小さいのをお願いします." },
+      { who: "tomodachi", ja: "みんな、 {本当|ほんとう}に ありがとう！", de: "Euch allen – vielen, vielen Dank!" }
+    ] },
+    "n5-18": { title: "Reise planen", art: "station", cast: ["tetsu", "neji"], steps: [
+      { who: "tetsu", ja: "{夏休|なつやす}みに {京都|きょうと}へ {旅行|りょこう}しませんか？", de: "Wollen wir in den Sommerferien nach Kyoto reisen?" },
+      { ask: "Sag begeistert zu: „Gute Idee!“",
+        choices: ["{結構|けっこう}です。", "{行|い}きませんでした。", "いいですね！"], right: 2, wrong: "Begeistert zusagen: いいですね!" },
+      { who: "neji", ja: "{新幹線|しんかんせん}で {二時間|にじかん}ぐらい かかります。", de: "Mit dem Shinkansen dauert es etwa zwei Stunden." },
+      { ask: "Wie lange dauert die Fahrt? Tippe „zwei Stunden“ (ni-jikan).", type: ["にじかん", "にじかんぐらい"] },
+      { who: "tetsu", ja: "ホテルは {駅|えき}の {近|ちか}くに しましょう。", de: "Nehmen wir ein Hotel in der Nähe des Bahnhofs." },
+      { who: "neji", ja: "{切符|きっぷ}を {三枚|さんまい} {買|か}います。", de: "Ich kaufe drei Fahrkarten." },
+      { ask: "Was braucht man für den Zug?",
+        choices: ["{切手|きって}", "{切符|きっぷ}", "{地図|ちず}"], right: 1, wrong: "切手 ist die Briefmarke – erinnerst du dich an die Post? Fahrkarte: 切符." },
+      { who: "tetsu", ja: "{荷物|にもつ}は {少|すく}なく してくださいね。", de: "Nehmt bitte nicht zu viel Gepäck mit." },
+      { ask: "Wie sagt man „Ich freue mich darauf!“?",
+        choices: ["{楽|たの}しみです！", "{寂|さび}しいです。", "{疲|つか}れました。"], right: 0, wrong: "Vorfreude: 楽しみです!" },
+      { who: "neji", ja: "{東|ひがし}から {西|にし}へ、 {出発|しゅっぱつ}！", de: "Von Osten nach Westen – Abfahrt!" }
+    ] },
+    "n5-19": { title: "Sommerfest", art: "festival", cast: ["tomodachi", "oto", "tenin", "mochi", "kuro"], steps: [
+      { who: "tomodachi", ja: "{夏祭|なつまつ}りは にぎやかですね！", de: "Das Sommerfest ist richtig lebhaft!" },
+      { who: "oto", ja: "{太鼓|たいこ}の {音|おと}が {大|おお}きい！ ドン、 ドン！", de: "Die Trommeln sind laut! Bumm, bumm!" },
+      { ask: "Am Stand gibt es Bonbons. Du möchtest einen: „Einen, bitte.“",
+        choices: ["{一人|ひとり} ください。", "{一|ひと}つ ください。", "{一日|ついたち} ください。"], right: 1, wrong: "Dinge zählt man mit つ: 一つください." },
+      { who: "tenin", ja: "はい、 {三百|さんびゃく}{円|えん}です。", de: "Bitte sehr, 300 Yen." },
+      { ask: "Tippe den Preis „300“ – Achtung, das h wird zu b (sanbyaku).", type: ["さんびゃく", "さんびゃくえん"] },
+      { who: "mochi", ja: "{人|ひと}が {大勢|おおぜい} {並|なら}んでいます。", de: "Da stehen ganz viele Leute an." },
+      { who: "kuro", ja: "かあ！ もうすぐ {花火|はなび}です！", de: "Krah! Gleich gibt es Feuerwerk!" },
+      { ask: "Das Feuerwerk ist toll! Sag: „Wie schön!“",
+        choices: ["きたない！", "うるさい！", "きれい！"], right: 2, wrong: "きたない heißt schmutzig, うるさい laut. Schön: きれい!" },
+      { who: "tomodachi", ja: "また {来年|らいねん}も {一緒|いっしょ}に {来|き}ましょう。", de: "Nächstes Jahr kommen wir wieder zusammen." },
+      { ask: "Wann wieder? Tippe „nächstes Jahr“ (rainen).", type: ["らいねん"] }
+    ] },
+    "n5-20": { title: "Arbeit und Berufe", art: "plaza", cast: ["tomodachi", "hana", "tetsu"], steps: [
+      { who: "tomodachi", ja: "わたしは {来年|らいねん}から {銀行|ぎんこう}で {働|はたら}きます。", de: "Ab nächstem Jahr arbeite ich bei einer Bank." },
+      { who: "hana", ja: "すごい！ {仕事|しごと}は {忙|いそが}しいですか？", de: "Toll! Ist die Arbeit stressig?" },
+      { who: "tomodachi", ja: "たぶん {忙|いそが}しいです。 あなたの {仕事|しごと}は？", de: "Wahrscheinlich schon. Und was arbeitest du?" },
+      { ask: "Antworte: „Ich arbeite in einem Reparaturladen.“",
+        choices: ["{修理|しゅうり}の {店|みせ}を {食|た}べています。", "{修理|しゅうり}の {店|みせ}で {働|はたら}いています。", "{銀行|ぎんこう}に {住|す}んでいます。"], right: 1, wrong: "Arbeiten heißt 働く – 修理の店で働いています." },
+      { who: "tetsu", ja: "とても よく {働|はたら}きますよ！", de: "Und richtig fleißig!" },
+      { ask: "Tetsu lobt dich. Sei bescheiden: „Ach, noch lange nicht.“",
+        choices: ["いいえ、 まだまだです。", "はい、 {一番|いちばん}です。", "いいえ、 {嫌|きら}いです。"], right: 0, wrong: "In Japan antwortet man auf Lob bescheiden: いいえ、まだまだです." },
+      { who: "hana", ja: "{将来|しょうらい}の {夢|ゆめ}は {何|なん}ですか？", de: "Was ist dein Traum für die Zukunft?" },
+      { ask: "Du möchtest Lehrer·in werden: „Ich möchte Lehrer werden.“",
+        choices: ["{先生|せんせい}が {好|す}きでした。", "{先生|せんせい}を {待|ま}ちます。", "{先生|せんせい}に なりたいです。"], right: 2, wrong: "Werden heißt なる, „möchte“ ～たい: 先生になりたいです." },
+      { who: "tetsu", ja: "いい {夢|ゆめ}ですね。 {日本語|にほんご}の {勉強|べんきょう}も がんばって！", de: "Schöner Traum. Bleib auch beim Japanisch dran!" },
+      { ask: "Wie heißt „Firma“ auf Japanisch? Tippe es (kaisha).", type: ["かいしゃ"] }
+    ] },
+    "n5-21": { title: "Jahresende", art: "shrine", cast: ["tetsu", "hana", "neji", "oto", "mochi", "kuro"], steps: [
+      { who: "tetsu", ja: "{今年|ことし}も もう {終|お}わりですね。", de: "Das Jahr ist auch schon wieder vorbei." },
+      { who: "hana", ja: "{大掃除|おおそうじ}を しましょう！", de: "Lass uns den großen Jahresputz machen!" },
+      { ask: "Hilf mit: „Ich putze das Fenster.“",
+        choices: ["{窓|まど}を {食|た}べます。", "{窓|まど}を {掃除|そうじ}します。", "{窓|まど}で {寝|ね}ます。"], right: 1, wrong: "Putzen heißt 掃除する: 窓を掃除します." },
+      { who: "neji", ja: "ピピッ！ {今日|きょう}は {十二月|じゅうにがつ} {三十一日|さんじゅういちにち}、 {大晦日|おおみそか}です。", de: "Piep! Heute ist der 31. Dezember, Silvester." },
+      { ask: "Welcher Monat ist es? Tippe „Dezember“ (juu-ni-gatsu).", type: ["じゅうにがつ"] },
+      { who: "oto", ja: "{除夜|じょや}の {鐘|かね}が {聞|き}こえます… ゴーン。", de: "Ich höre die Tempelglocke zum Jahresende … Gong." },
+      { who: "mochi", ja: "{去年|きょねん}より {日本語|にほんご}が {上手|じょうず}に なりましたね！", de: "Dein Japanisch ist viel besser als letztes Jahr!" },
+      { ask: "Bedank dich bei allen: „Danke für dieses Jahr!“",
+        choices: ["{今年|ことし}も ありがとうございました！", "あけまして おめでとうございます！", "いってきます！"], right: 0, wrong: "あけましておめでとう sagt man erst ab dem 1. Januar." },
+      { who: "kuro", ja: "かあ！ {来年|らいねん}も よろしく！", de: "Krah! Auf ein gutes nächstes Jahr!" },
+      { ask: "Wünsch allen einen guten Rutsch: Tippe „よいおとしを“ (yoi otoshi o).", type: ["よいおとしを"] }
     ] }
+
   };
   // Kulissen für Szenen im Stil „Pop-up-Buch“ (Lemo-Opuscar paper-popup): jede Kulisse ist eine Reihe Papierkarten mit Rand,
   // Pappkante und Schatten, die beim Öffnen von hinten nach vorn aufklappen. card(delay, inhalt): eine Karte, klappt nach delay s auf.
@@ -1153,6 +1549,200 @@ footer { color: var(--ink-soft); font-size: .78rem; }
           '<path d="M318 29h18m-6-6 6 6-6 6" fill="none" stroke="#f2c230" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></g></g></g>';
     } }
   };
+  // Bausteine für Kulissen (SVG-Text): R Rechteck, P Pfad, C Kreis, T Schrift, G Gruppe mit Klasse, hang = Schild/Ding an Schnüren
+  var JPF = ' font-family="Hiragino Sans, Yu Gothic, Noto Sans JP, sans-serif" font-weight="700"';
+  function R(x, y, w, h, f, ex) { return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="' + f + '"' + (ex || "") + "/>"; }
+  function P(d, f, ex) { return '<path d="' + d + '" fill="' + (f || "none") + '"' + (ex || "") + "/>"; }
+  function C(x, y, r, f, ex) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + f + '"' + (ex || "") + "/>"; }
+  function T(x, y, size, fill, text, anchor) { return '<text x="' + x + '" y="' + y + '" font-size="' + size + '" fill="' + fill + '"' + JPF + (anchor ? ' text-anchor="' + anchor + '"' : "") + ">" + text + "</text>"; }
+  function G(cls, inner, style) { return '<g class="' + cls + '"' + (style ? ' style="' + style + '"' : "") + ">" + inner + "</g>"; }
+  function hang(d, xs, top, inner) { return '<g class="sdrop" style="--d:' + d + 's"><g class="sswing">' + xs.map(function (x) { return P("M" + x + " 0V" + top, "", ' stroke="' + TEAM_INK + '" stroke-width="2"'); }).join("") + '<g filter="url(#sartCut)">' + inner + "</g></g></g>"; }
+  function floorAt(y, c) { return R(0, y, 360, 140 - y, c || "#d9cdb6") + P("M0 " + y + "h360", "", ' stroke="' + TEAM_INK + '" stroke-width="2"'); }
+  function steam(x, y) { return G("ssteam", [0, 0.8, 1.6].map(function (o, i) { return P("M" + (x + i * 6 - 6) + " " + y + "q-3-5 0-9q3-4 0-8", "", ' stroke="#fff" stroke-width="2" stroke-linecap="round" style="--o:' + (-o) + 's"'); }).join("")); }
+  function person(x, y, c, o) { return P("M" + (x - 7) + " " + (y + 26) + "q0-16 7-16q7 0 7 16Z", c, o) + C(x, y + 4, 5.5, "#f1d3b5", o); }
+  function tree(x, y, c, o) { return R(x - 2.5, y, 5, 22, "#8a6248", o) + C(x, y - 4, 13, c, o) + C(x - 10, y + 4, 9, c, o) + C(x + 10, y + 4, 9, c, o); }
+  function windowSky(x, y, w, h, sky, o, inner) { return '<clipPath id="sw' + x + y + '"><rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '"/></clipPath>' + R(x, y, w, h, sky) + '<g clip-path="url(#sw' + x + y + ')">' + (inner || "") + "</g>" + R(x, y, w, h, "none", o) + P("M" + (x + w / 2) + " " + y + "v" + h, "", o); }
+  function roomBase(o) { // Wohnzimmer am Tag: Fenster mit Baum, Bilder, Regal, Schreibtisch mit Telefon, Bett
+    var ink = TEAM_INK;
+    return R(0, 0, 360, 140, "#efe6d6") +
+      popCard(0, windowSky(150, 14, 84, 60, "#cfe1ec", o, '<g class="ssway" style="transform-origin:200px 74px">' + tree(206, 48, "#8fb07d", o) + "</g>" + '<ellipse cx="170" cy="28" rx="12" ry="4" fill="#fff"/>')) +
+      popCard(0.15, R(26, 22, 22, 18, "#fff", o) + C(37, 29, 4, "#f1d3b5") + P("M30 38q7-7 14 0", "#8fa0b4") + R(56, 18, 18, 24, "#fff", o) + C(65, 27, 3.5, "#f1d3b5") + C(61, 33, 3, "#f1d3b5") + P("M58 42q7-6 14 0", "#c8553d")) +
+      floorAt(98, "#d9c4a0") +
+      popCard(0.3, R(276, 30, 58, 68, "#b07a4f", o) + P("M276 52h58M276 74h58", "", o) + R(282, 36, 6, 16, "#c8553d") + R(289, 38, 5, 14, "#2f4a8a") + R(295, 35, 7, 17, "#7d9a6e") + R(286, 58, 18, 16, "#f2c230", o) + R(310, 80, 16, 14, "#a8b5c3", o)) +
+      popCard(0.5, R(150, 82, 74, 8, "#b07a4f", o) + P("M156 90v30M218 90v30", "", o) + R(196, 72, 16, 10, "#2a2a2a", o) + G("sblink", C(208, 76, 1.6, "#f2c230")) + R(122, 84, 20, 6, "#8a6248", o) + P("M126 90v26M138 90v26M124 84v-18", "", o)) +
+      popCard(0.65, R(14, 96, 96, 22, "#f7f7f2", o) + R(14, 104, 62, 14, "#7e9cc9", o) + R(80, 92, 26, 10, "#fff", o) + P("M14 118v8M110 118v8", "", o));
+  }
+  var SCENERY_MORE = {
+    station: { label: "Pop-up-Bild eines Bahnsteigs: Dach, Stadt im Hintergrund, ein Zug fährt ein und wieder ab, Schild うえの", svg: function (o) {
+      var ink = TEAM_INK;
+      return R(0, 0, 360, 140, "#cfe1ec") +
+        popCard(0, P("M0 80V58h30v-12h26v34h18V40h30v40h24V52h34v28h26V44h28v36h20V60h40v20h30V48h34v32Z", "#a8b5c3")) +
+        popCard(0.2, R(0, 78, 360, 18, "#8d8f8c") + P("M0 84h360M0 92h360", "", ' stroke="#5d5f5c" stroke-width="2"')) +
+        '<g class="strain" filter="url(#sartCut)">' + R(60, 46, 240, 42, "#eef1f3", o + ' rx="6"') + R(60, 76, 240, 5, "#5c9e6e") +
+          [72, 112, 152, 192, 232, 272].map(function (x) { return R(x, 54, 22, 14, "#9cc3dc", o); }).join("") + P("M180 50v34", "", o) + "</g>" +
+        floorAt(96, "#c4c7c8") + R(0, 98, 360, 5, "#f2c230") +
+        popCard(0.1, R(0, 0, 360, 12, "#6d7b86", o) + P("M40 12v84M320 12v84", "", ' stroke="' + ink + '" stroke-width="5"')) +
+        popCard(0.7, person(292, 98, "#2f4a8a", o), "sbob") +
+        hang(1.1, [150, 210], 18, R(126, 18, 108, 30, "#fff", o + ' rx="3"') + R(126, 42, 108, 6, "#5c9e6e") + T(180, 38, 16, ink, "うえの", "middle"));
+    } },
+    shop: { label: "Pop-up-Bild von Tetsus Reparaturladen: Regal mit Radios und Fernseher, Kalender, Uhr, Werkbank, blauer Ladenvorhang", svg: function (o) {
+      var ink = TEAM_INK;
+      return R(0, 0, 360, 140, "#e9dcc6") +
+        popCard(0, R(150, 16, 150, 76, "#b07a4f", o) + P("M150 42h150M150 68h150", "", o) +
+          R(158, 24, 30, 16, "#7d9a6e", o) + C(181, 32, 4, "#f7f7f2", o) + R(196, 22, 36, 18, "#3a3f47", o) + G("sblink", R(200, 25, 28, 12, "#9cc3dc")) + R(240, 26, 28, 14, "#c8553d", o) + C(262, 33, 3, "#f7f7f2") +
+          R(160, 48, 40, 18, "#a8b5c3", o) + R(210, 50, 24, 16, "#f2c230", o) + R(244, 48, 46, 18, "#8fa0b4", o) + C(254, 57, 5, "#f7f7f2", o) + C(270, 57, 5, "#f7f7f2", o) +
+          R(162, 74, 26, 16, "#c8553d", o) + R(198, 72, 40, 18, "#7d9a6e", o) + R(248, 76, 30, 14, "#f7f7f2", o)) +
+        popCard(0.2, R(60, 22, 34, 40, "#fff", o) + R(60, 22, 34, 9, "#c8553d") + P("M66 40h22M66 47h22M66 54h22", "", ' stroke="#a8b5c3" stroke-width="2"') + C(80, 47, 4, "none", ' stroke="#c8553d" stroke-width="2"')) +
+        popCard(0.3, C(320, 30, 14, "#fff", o) + G("sspin", P("M320 30v-10", "", o), "transform-origin:320px 30px") + P("M320 30h7", "", o)) +
+        floorAt(100, "#c9a77e") +
+        popCard(0.5, R(100, 92, 200, 12, "#b07a4f", o) + R(110, 104, 180, 26, "#9a6a43", o) + R(150, 78, 30, 14, "#7d9a6e", o) + C(172, 85, 3.5, "#f7f7f2") + P("M196 90l24-8", "", ' stroke="' + ink + '" stroke-width="3" stroke-linecap="round"') + P("M216 84l6-2", "", ' stroke="#c8553d" stroke-width="5" stroke-linecap="round"')) +
+        hang(0.9, [16, 70], 4, R(6, 4, 74, 40, "#2f4a8a", o) + P("M30 4v40M55 4v40", "", ' stroke="#22376b" stroke-width="2"') + T(43, 30, 14, "#f7f7f2", "みせ", "middle"));
+    } },
+    night: { label: "Pop-up-Bild eines Zimmers am Abend: Fenster mit Mond und Sternen, Papierlampe, Futon, Tee mit Dampf", svg: function (o) {
+      var ink = TEAM_INK;
+      return R(0, 0, 360, 140, "#d8c7a7") +
+        popCard(0, windowSky(110, 12, 140, 66, "#2c3e5c", o, G("sglow", C(150, 34, 10, "#f7f1d8")) + [[190, 24], [214, 40], [236, 22], [128, 60], [200, 58]].map(function (s, i) { return G("sblink", C(s[0], s[1], 1.6, "#f7f1d8"), "--o:" + (-i * 0.3) + "s"); }).join("") +
+          P("M110 78V66h12v-8h10v20h14V60h16v18h18V64h20v14h14V58h12v20h24Z", "#1d2a40"))) +
+        floorAt(96, "#c7b48f") +
+        popCard(0.4, R(150, 100, 130, 22, "#f7f7f2", o + ' rx="4"') + R(186, 102, 94, 20, "#c8553d", o + ' rx="4"') + R(154, 98, 30, 10, "#fff", o + ' rx="4"')) +
+        popCard(0.6, R(48, 78, 26, 34, "#f7ecd0", o + ' rx="3"') + G("sglow", R(51, 81, 20, 28, "#ffd98a")) + P("M44 112h34", "", o)) +
+        popCard(0.75, P("M300 104h18l-2 12h-14Z", "#7d9a6e", o) + steam(309, 98)) +
+        '<rect width="360" height="140" fill="#1b2540" opacity=".2"/>' + C(61, 95, 46, "#ffcf7a", ' opacity=".18"');
+    } },
+    konbini: { label: "Pop-up-Bild eines Konbini: Regale mit bunten Waren, Kühlschrank mit Getränken, Kasse, Onigiri, Schild コンビニ", svg: function (o) {
+      return R(0, 0, 360, 140, "#f4f4ef") +
+        popCard(0, R(14, 26, 120, 68, "#fff", o) + P("M14 48h120M14 70h120", "", o) +
+          [[20, 32, "#c8553d"], [38, 34, "#f2c230"], [54, 30, "#7d9a6e"], [72, 33, "#2f4a8a"], [92, 31, "#c8553d"], [110, 34, "#f2c230"], [22, 54, "#8fa0b4"], [44, 56, "#c8553d"], [66, 53, "#7d9a6e"], [88, 55, "#f2c230"], [108, 54, "#2f4a8a"], [24, 76, "#7d9a6e"], [48, 77, "#f2c230"], [74, 75, "#c8553d"], [100, 77, "#8fa0b4"]].map(function (b) { return R(b[0], b[1], 14, 48 - (b[1] % 22) - 26 + 12, b[2], o); }).join("")) +
+        popCard(0.2, R(150, 20, 70, 76, "#cfe1ec", o) + P("M185 20v76M150 46h70M150 70h70", "", o) + [158, 168, 192, 204].map(function (x) { return R(x, 28, 7, 16, "#c8553d", o) + R(x, 52, 7, 16, "#7d9a6e", o) + R(x, 74, 7, 18, "#f2c230", o); }).join("")) +
+        floorAt(100, "#dcdcd5") + P("M60 100l-20 40M140 100l-10 40M220 100v40M300 100l10 40", "", ' stroke="#c9c9c0" stroke-width="2"') +
+        popCard(0.5, R(232, 84, 120, 20, "#e8e8e2", o) + R(240, 104, 104, 30, "#d6d6cf", o) + R(310, 66, 30, 18, "#3a3f47", o) + G("sblink", R(314, 70, 22, 8, "#7ee0a1"))) +
+        popCard(0.7, [250, 268, 286].map(function (x) { return P("M" + x + " 84l8-14 8 14Z", "#fff", o) + R(x + 3, 78, 10, 6, "#2a2a2a"); }).join("")) +
+        hang(1, [262, 334], 6, R(250, 6, 96, 22, "#fff", o + ' rx="3"') + R(250, 6, 96, 5, "#7d9a6e") + R(250, 11, 96, 4, "#f2a03d") + R(250, 15, 96, 4, "#2f4a8a") + T(298, 27, 0.1, "#fff", "") + T(298, 26, 10, TEAM_INK, "コンビニ", "middle"));
+    } },
+    room: { label: "Pop-up-Bild eines Zimmers am Tag: Fenster mit Baum, Familienfotos, Bücherregal, Schreibtisch mit Telefon, Bett", svg: roomBase },
+    party: { label: "Pop-up-Bild eines Zimmers zur Geburtstagsfeier: Wimpelkette, Torte mit Kerzen, Geschenke", svg: function (o) {
+      return roomBase(o) +
+        hang(0.9, [20, 340], 6, P("M20 6q160 22 320 0", "", ' stroke="' + TEAM_INK + '" stroke-width="1.5"') + [40, 80, 120, 160, 200, 240, 280, 320].map(function (x, i) { return P("M" + (x - 9) + " " + (8 + Math.sin(i / 7 * Math.PI) * 10) + "h18l-9 14Z", ["#c8553d", "#f2c230", "#7d9a6e", "#2f4a8a"][i % 4], ' stroke="' + TEAM_INK + '" stroke-width="1.5"'); }).join("")) +
+        popCard(1.1, R(166, 60, 36, 22, "#fff", ' stroke="' + TEAM_INK + '" stroke-width="2.5"') + R(166, 66, 36, 5, "#e88aa0") + P("M178 60v-8M190 60v-8", "", ' stroke="#f2c230" stroke-width="3"') + G("sglow", C(178, 49, 2.5, "#ffb347") + C(190, 49, 2.5, "#ffb347"))) +
+        popCard(1.25, R(118, 112, 22, 18, "#2f4a8a", o) + P("M129 112v18M118 121h22", "", ' stroke="#f2c230" stroke-width="3"'));
+    } },
+    ramen: { label: "Pop-up-Bild eines Ramenladens: Holztheke, dampfende Schalen, Holztafeln mit Gerichten, rote Laterne, Vorhang ラーメン", svg: function (o) {
+      return R(0, 0, 360, 140, "#7a563d") + R(0, 0, 360, 140, "#5f4130", ' opacity=".35"') +
+        popCard(0, [150, 176, 202, 228, 254, 280, 306].map(function (x, i) { return R(x, 18, 20, 52, "#f3e6c8", o) + T(x + 10, 34, 9, "#2a2a2a", ["ら", "ぎ", "ち", "み", "し", "め", "や"][i], "middle") + T(x + 10, 46, 9, "#2a2a2a", ["ー", "ょ", "ゃ", "そ", "お", "ん", "さ"][i], "middle") + T(x + 10, 64, 7, "#c8553d", ["800", "400", "900", "850", "800", "200", "300"][i], "middle"); }).join("")) +
+        floorAt(104, "#5a3e2c") +
+        popCard(0.4, R(0, 84, 360, 14, "#b07a4f", o) + R(0, 98, 360, 30, "#8a6248", o)) +
+        popCard(0.6, [120, 200, 280].map(function (x) { return P("M" + (x - 18) + " 76h36q-2 12-18 12t-18-12Z", "#c8553d", o) + P("M" + (x - 14) + " 76q14-4 28 0", "", ' stroke="#f2d27a" stroke-width="3"') + C(x + 6, 74, 4, "#f7f7f2"); }).join("") + steam(120, 68) + steam(200, 68) + steam(280, 68)) +
+        G("ssway", hang(0.9, [48], 10, P("M34 22q14-6 28 0v26q-14 6-28 0Z", "#c8553d", o) + G("sglow", P("M38 26q10-4 20 0v18q-10 4-20 0Z", "#ef7c5f")) + T(48, 40, 9, "#2a2a2a", "ら", "middle")), "transform-origin:48px 0") +
+        hang(1.2, [90, 140], 0, R(84, 0, 62, 34, "#2a2a2a", o) + P("M104 0v34M125 0v34", "", ' stroke="#555" stroke-width="2"') + T(115, 22, 10, "#f7f7f2", "ラーメン", "middle"));
+    } },
+    plaza: { label: "Pop-up-Bild eines Bahnhofsvorplatzes: Häuser, große Uhr, Bäume, Leute, Zebrastreifen", svg: function (o) {
+      return R(0, 0, 360, 140, "#cfe1ec") +
+        popCard(0, '<ellipse cx="80" cy="22" rx="18" ry="6" fill="#fff"/><ellipse cx="280" cy="16" rx="14" ry="5" fill="#fff"/>', "sdrift") +
+        popCard(0.15, R(10, 40, 60, 58, "#e3b98f", o) + R(70, 24, 54, 74, "#a8b5c3", o) + R(236, 30, 50, 68, "#d9cdb6", o) + R(286, 46, 64, 52, "#e8a5a0", o) +
+          [18, 34, 50].map(function (x) { return R(x, 50, 10, 12, "#cfe1ec", o) + R(x, 72, 10, 12, "#cfe1ec", o); }).join("") + [78, 96].map(function (x) { return R(x, 34, 12, 12, "#e9eef3", o) + R(x, 56, 12, 12, "#e9eef3", o) + R(x, 78, 12, 12, "#e9eef3", o); }).join("") + R(246, 40, 30, 10, "#2f4a8a", o) + R(296, 60, 44, 16, "#fff", o)) +
+        floorAt(98, "#c9c9c0") + [130, 152, 174, 196, 218].map(function (x) { return R(x, 108, 14, 26, "#f7f7f2"); }).join("") +
+        popCard(0.45, R(176, 40, 6, 58, "#6d7b86", o) + C(179, 34, 18, "#fff", o) + G("sspin", P("M179 34v-12", "", o), "transform-origin:179px 34px") + P("M179 34h9", "", o)) +
+        popCard(0.6, tree(140, 76, "#8fb07d", o), "ssway") + popCard(0.65, tree(226, 76, "#7d9a6e", o), "ssway") +
+        popCard(0.8, person(110, 98, "#c8553d", o), "sbob") + popCard(0.9, person(258, 98, "#2f4a8a", o), "sbob");
+    } },
+    rain: { label: "Pop-up-Bild einer Straße im Regen: graue Häuser, Leute mit Schirmen, Hortensien, Pfützen, fallender Regen", svg: function (o) {
+      return R(0, 0, 360, 140, "#b9c3cc") +
+        popCard(0, P("M0 90V40h40V26h50v64h20V34h60v56h30V20h56v70h24V44h40v46h40V32h40v58Z", "#8f9ba6")) +
+        popCard(0.2, R(20, 50, 8, 8, "#f2d27a") + R(60, 40, 8, 8, "#f2d27a") + R(126, 50, 8, 8, "#f2d27a") + R(214, 36, 8, 8, "#f2d27a") + R(300, 54, 8, 8, "#f2d27a")) +
+        floorAt(90, "#9aa3a8") + '<ellipse cx="90" cy="120" rx="30" ry="5" fill="#b9c8d6"/><ellipse cx="250" cy="130" rx="40" ry="5" fill="#b9c8d6"/>' +
+        popCard(0.5, P("M106 72q24-24 48 0Z", "#c8553d", o) + P("M130 72v20", "", o) + person(130, 80, "#2f4a8a", o), "sbob") +
+        popCard(0.65, P("M206 70q24-24 48 0Z", "#2f4a8a", o) + P("M230 70v22", "", o) + person(230, 80, "#f2c230", o), "sbob") +
+        popCard(0.8, C(318, 108, 12, "#8fa6d6", o) + C(336, 112, 10, "#a98fd0", o) + C(300, 114, 10, "#a98fd0", o) + C(326, 96, 9, "#b9c9e8", o) + P("M292 124h52", "", ' stroke="#5d7a50" stroke-width="5"')) +
+        G("srain", Array.apply(null, Array(36)).map(function (_, i) { var x = (i * 37) % 380 - 10, y = (i * 23) % 140 - 20; return P("M" + x + " " + y + "l-4 10", "", ' stroke="#eef3f8" stroke-width="1.5" stroke-linecap="round" opacity=".8"'); }).join(""));
+    } },
+    clothes: { label: "Pop-up-Bild eines Kleidungsgeschäfts: Kleiderstange mit bunten Pullovern und Hemden, Spiegel, Preisschild", svg: function (o) {
+      var shirt = function (x, c, d) { return '<g class="ssway" style="transform-origin:' + x + 'px 38px">' + popCard(d, P("M" + (x - 16) + " 46l10-8h12l10 8-5 8-5-3v30h-22v-30l-5 3Z", c, o)) + "</g>"; };
+      return R(0, 0, 360, 140, "#f1e6df") +
+        popCard(0, R(258, 16, 64, 80, "#cfe1ec", o + ' rx="6"') + P("M270 30l14-10M276 46l26-18", "", ' stroke="#fff" stroke-width="4" stroke-linecap="round"')) +
+        floorAt(100, "#d6bfa6") +
+        popCard(0.15, P("M30 38h200M40 38v62M220 38v62", "", ' stroke="' + TEAM_INK + '" stroke-width="3.5"')) +
+        shirt(62, "#c8553d", 0.3) + shirt(102, "#2f4a8a", 0.4) + shirt(142, "#f2c230", 0.5) + shirt(182, "#7d9a6e", 0.6) +
+        popCard(0.8, R(274, 104, 40, 24, "#f7f7f2", o + ' rx="3"') + T(294, 121, 10, "#c8553d", "SALE", "middle")) +
+        hang(1, [76, 126], 6, R(66, 6, 70, 22, "#2a2a2a", o + ' rx="3"') + T(101, 23, 12, "#f7f7f2", "ふく", "middle"));
+    } },
+    clinic: { label: "Pop-up-Bild einer Arztpraxis: Liege mit Vorhang, Schreibtisch mit Monitor und Herzlinie, Medizinregal, Pflanze", svg: function (o) {
+      return R(0, 0, 360, 140, "#e4efec") +
+        popCard(0, R(24, 20, 70, 60, "#fff", o) + P("M24 40h70M24 60h70", "", o) + [32, 48, 64, 78].map(function (x, i) { return R(x, 26 + (i % 2) * 2, 8, 12, ["#7ec3b3", "#f2c230", "#e88aa0", "#8fa6d6"][i], o) + R(x + 1, 46, 8, 12, ["#e88aa0", "#7ec3b3", "#8fa6d6", "#f2c230"][i], o); }).join("")) +
+        popCard(0.2, R(210, 10, 4, 86, "#a8b5c3") + '<g class="ssway" style="transform-origin:212px 10px">' + P("M214 12h60q-4 40 0 84h-60Z", "#b9dbe8", o) + "</g>") +
+        floorAt(100, "#cfdcd8") +
+        popCard(0.45, R(236, 84, 100, 14, "#fff", o + ' rx="4"') + P("M244 98v20M328 98v20", "", o) + R(240, 76, 24, 10, "#fff", o + ' rx="4"')) +
+        popCard(0.6, R(100, 82, 86, 10, "#b07a4f", o) + P("M108 92v28M178 92v28", "", o) + R(128, 54, 40, 28, "#3a3f47", o) + P("M132 70h8l3-8 4 14 3-6h14", "", ' stroke="#7ee0a1" stroke-width="2" stroke-linejoin="round" class="sblink"')) +
+        popCard(0.8, P("M22 128h22l-3-16h-16Z", "#b07a4f", o) + '<g class="ssway" style="transform-origin:33px 112px">' + P("M33 112q-12-10-8-22q8 8 8 22q0-14 10-20q2 12-10 20", "#7d9a6e", o) + "</g>") +
+        hang(1, [120, 176], 4, R(110, 4, 76, 22, "#fff", o + ' rx="3"') + T(148, 20, 10, "#2e7d4f", "びょういん", "middle"));
+    } },
+    classroom: { label: "Pop-up-Bild eines Klassenzimmers: Tafel, auf der 山 やま und 川 かわ erscheinen, Uhr, Pulte", svg: function (o) {
+      var desk = function (x, d) { return popCard(d, R(x, 98, 56, 8, "#b07a4f", o) + P("M" + (x + 6) + " 106v22M" + (x + 50) + " 106v22", "", o)); };
+      return R(0, 0, 360, 140, "#efe6d3") +
+        popCard(0, R(50, 14, 220, 66, "#3f5e4a", o) + R(50, 80, 220, 6, "#b07a4f", o)) +
+        '<g class="sappear" style="--d:1.2s">' + T(90, 58, 26, "#f7f7f2", "山") + "</g>" + '<g class="sappear" style="--d:1.6s">' + T(124, 56, 13, "#f7f7f2", "やま") + "</g>" +
+        '<g class="sappear" style="--d:2.2s">' + T(182, 58, 26, "#f7f7f2", "川") + "</g>" + '<g class="sappear" style="--d:2.6s">' + T(216, 56, 13, "#f7f7f2", "かわ") + "</g>" +
+        popCard(0.2, C(312, 30, 13, "#fff", o) + G("sspin", P("M312 30v-9", "", o), "transform-origin:312px 30px") + P("M312 30h6", "", o)) +
+        floorAt(96, "#d2b98f") + desk(40, 0.5) + desk(150, 0.6) + desk(260, 0.7);
+    } },
+    karaoke: { label: "Pop-up-Bild einer Karaoke-Kabine: Bildschirm mit mitlaufendem Liedtext, bunte Lichter, Sofa, Mikrofon, Noten", svg: function (o) {
+      return R(0, 0, 360, 140, "#3a2f4f") +
+        popCard(0, R(96, 14, 168, 70, "#1e2a44", o) + '<ellipse cx="150" cy="44" rx="30" ry="14" fill="#33507a"/><ellipse cx="220" cy="38" rx="26" ry="12" fill="#4b3a6e"/>' + R(110, 64, 140, 12, "#fff") + G("swipe", R(110, 64, 140, 12, "#e88aa0")) + T(180, 74, 9, "#2a2a2a", "うたいましょう", "middle")) +
+        [[30, "#f2c230", 0], [330, "#7ee0a1", -0.5], [60, "#e88aa0", -1]].map(function (l) { return G("sblink", C(l[0], 18, 7, l[1], ' opacity=".9"'), "--o:" + l[2] + "s"); }).join("") +
+        floorAt(104, "#2b2340") +
+        popCard(0.4, R(30, 90, 300, 20, "#c8553d", o + ' rx="8"') + R(30, 104, 300, 18, "#a8442f", o + ' rx="6"')) +
+        popCard(0.6, R(176, 96, 8, 16, "#3a3f47", o) + C(180, 92, 6, "#a8b5c3", o), "sbob") +
+        G("ssteam", [0, 1, 2].map(function (i) { return '<g style="--o:' + (-i * 0.8) + 's">' + T(60 + i * 110, 96, 14, "#f2c230", "♪") + "</g>"; }).join(""));
+    } },
+    post: { label: "Pop-up-Bild eines Postamts: Schalter mit Briefen, rotes 〒-Schild, roter japanischer Briefkasten, Kuro am Fenster", svg: function (o) {
+      return R(0, 0, 360, 140, "#eef0ea") +
+        popCard(0, windowSky(220, 14, 110, 56, "#cfe1ec", o, G("sbird", P("M250 34q7-8 14 0q7-8 14 0", "", ' stroke="' + TEAM_INK + '" stroke-width="2.5" stroke-linecap="round"')))) +
+        popCard(0.2, C(60, 34, 18, "#fff", o) + T(60, 42, 22, "#c8553d", "〒", "middle")) +
+        floorAt(100, "#cfd2c6") +
+        popCard(0.45, R(100, 70, 160, 30, "#e2d6bd", o) + R(100, 64, 160, 8, "#b07a4f", o) + R(140, 52, 24, 12, "#fff", o) + P("M140 52l12 7 12-7", "", o) + R(176, 54, 20, 10, "#f2d27a", o) + R(206, 56, 26, 8, "#a8c7e0", o)) +
+        popCard(0.75, R(286, 62, 34, 60, "#d2412b", o + ' rx="6"') + R(282, 56, 42, 10, "#d2412b", o + ' rx="5"') + R(292, 76, 22, 4, "#2a2a2a") + T(303, 104, 12, "#fff", "〒", "middle") + R(296, 122, 14, 8, "#3a3f47", o));
+    } },
+    restaurant: { label: "Pop-up-Bild eines Familienrestaurants: rote Sitzbänke, Tisch mit Tellern, Speisekarte, Lampen, Fenster zur Straße", svg: function (o) {
+      return R(0, 0, 360, 140, "#f3e6d0") +
+        popCard(0, windowSky(40, 18, 280, 50, "#cfe1ec", o, P("M40 68V50h30v-8h40v26h30V46h50v22h40V40h50v28h40Z", "#a8b5c3")) + P("M110 18v50M180 18v50M250 18v50", "", o)) +
+        floorAt(104, "#c9a77e") +
+        popCard(0.35, R(40, 66, 50, 46, "#c8553d", o + ' rx="8"') + R(270, 66, 50, 46, "#c8553d", o + ' rx="8"')) +
+        popCard(0.55, R(90, 84, 180, 10, "#f7f7f2", o) + P("M180 94v32", "", ' stroke="' + TEAM_INK + '" stroke-width="5"') + '<ellipse cx="130" cy="82" rx="16" ry="4" fill="#fff" stroke="' + TEAM_INK + '" stroke-width="2"/><ellipse cx="230" cy="82" rx="16" ry="4" fill="#fff" stroke="' + TEAM_INK + '" stroke-width="2"/>' + P("M122 80q8-6 16 0", "#e9a23b") + P("M222 80q8-6 16 0", "#c8553d") + R(170, 70, 20, 14, "#f2c230", o) + G("sblink", C(200, 82, 3, "#c8553d"))) +
+        G("ssway", hang(0.9, [120], 4, P("M108 16h24l6 10h-36Z", "#f2c230", o) + G("sglow", '<ellipse cx="120" cy="28" rx="10" ry="3" fill="#fff6d0"/>')), "transform-origin:120px 0") +
+        G("ssway", hang(1, [240], 4, P("M228 16h24l6 10h-36Z", "#f2c230", o) + G("sglow", '<ellipse cx="240" cy="28" rx="10" ry="3" fill="#fff6d0"/>')), "transform-origin:240px 0");
+    } },
+    park: { label: "Pop-up-Bild eines Parks im Frühling: blühende Kirschbäume, fallende Blüten, Teich mit Enten, Bank, Berge", svg: function (o) {
+      var sakura = function (x, y, d) { return popCard(d, R(x - 3, y, 6, 30, "#8a6248", o) + C(x, y - 6, 18, "#f4b8c8", o) + C(x - 15, y + 4, 12, "#f6c9d6", o) + C(x + 15, y + 4, 12, "#f6c9d6", o), "ssway"); };
+      return R(0, 0, 360, 140, "#d8ecf4") +
+        popCard(0, P("M0 84l60-36 50 26 60-40 70 44 50-24 70 30Z", "#a9c2a0")) +
+        floorAt(92, "#b9d39c") +
+        sakura(60, 70, 0.3) + sakura(300, 66, 0.4) +
+        popCard(0.55, '<ellipse cx="170" cy="112" rx="70" ry="14" fill="#9cc3dc" stroke="' + TEAM_INK + '" stroke-width="2.5"/>') +
+        G("sbob", P("M150 110q0-6 6-6q4 0 5 3l5-1q0 6-8 6h-8Z", "#fff", o) + C(160, 104, 1, TEAM_INK)) + G("sbob", P("M190 114q0-6 6-6q4 0 5 3l5-1q0 6-8 6h-8Z", "#fff", o), "--o:-.7s") +
+        popCard(0.75, R(256, 104, 50, 6, "#b07a4f", o) + R(256, 94, 50, 5, "#b07a4f", o) + P("M262 110v14M300 110v14", "", o)) +
+        [[40, 0], [90, -2], [150, -4], [230, -1], [290, -3], [330, -5]].map(function (p) { return G("spetal", P("M" + p[0] + " 10q3-3 6 0q-3 3-6 0Z", "#f4a6bb"), "--o:" + p[1] + "s"); }).join("");
+    } },
+    festival: { label: "Pop-up-Bild eines Sommerfests bei Nacht: Feuerwerk, rote Papierlaternen, Essensstände mit gestreiften Dächern", svg: function (o) {
+      var burst = function (x, y, c, off) { return G("sfire", Array.apply(null, Array(12)).map(function (_, i) { var a = i / 12 * Math.PI * 2; return P("M" + (x + Math.cos(a) * 6).toFixed(1) + " " + (y + Math.sin(a) * 6).toFixed(1) + "L" + (x + Math.cos(a) * 18).toFixed(1) + " " + (y + Math.sin(a) * 18).toFixed(1), "", ' stroke="' + c + '" stroke-width="2.5" stroke-linecap="round"'); }).join(""), "--o:" + off + "s"); };
+      var stall = function (x, c, d) { return popCard(d, R(x, 76, 80, 26, "#b07a4f", o) + P("M" + (x - 6) + " 76l8-16h76l8 16Z", "#fff", o) + [0, 1, 2, 3].map(function (k) { return P("M" + (x + 4 + k * 20) + " 60l-6 16h10l6-16Z", c); }).join("") + R(x + 10, 84, 60, 8, "#f7f1d8", o)); };
+      return R(0, 0, 360, 140, "#2b3150") +
+        burst(80, 34, "#f2c230", 0) + burst(200, 24, "#e88aa0", -1.1) + burst(300, 40, "#7ee0a1", -2.1) +
+        floorAt(102, "#3d3a3a") +
+        stall(30, "#c8553d", 0.3) + stall(140, "#2f4a8a", 0.45) + stall(250, "#c8553d", 0.6) +
+        hang(1, [10, 350], 46, P("M10 46q170 22 340 0", "", ' stroke="' + TEAM_INK + '" stroke-width="1.5"') + [50, 110, 170, 230, 290].map(function (x, i) { var y = 50 + Math.sin((x - 10) / 340 * Math.PI) * 10; return G("sglow", '<ellipse cx="' + x + '" cy="' + (y + 6).toFixed(1) + '" rx="8" ry="10" fill="' + (i % 2 ? "#fff3d6" : "#ef7c5f") + '" stroke="' + TEAM_INK + '" stroke-width="1.5"/>', "--o:" + (-i * 0.4) + "s"); }).join(""));
+    } },
+    shrine: { label: "Pop-up-Bild eines Tempels zum Jahresende: Glockenturm mit schwingender Glocke, Kiefer, Steinlaterne, Neujahrsbambus, Schnee", svg: function (o) {
+      return R(0, 0, 360, 140, "#dfe6ee") +
+        popCard(0, P("M0 76l70-30 60 20 80-34 80 36 70-22v30Z", "#c3ccd6")) +
+        floorAt(98, "#f4f6f8") +
+        popCard(0.25, P("M110 30h120l-16-14h-88Z", "#5a4a42", o) + P("M120 30h100", "", o) + R(126, 30, 8, 68, "#8a4f3a", o) + R(206, 30, 8, 68, "#8a4f3a", o) + P("M116 16q54-8 108 0", "", ' stroke="#fff" stroke-width="4" stroke-linecap="round"')) +
+        '<g class="sbell" style="transform-origin:170px 34px">' + popCard(0.5, P("M170 34v6", "", o) + P("M156 46q0-8 14-8t14 8v24h-28Z", "#8c7a4f", o) + P("M158 56h24M158 62h24", "", ' stroke="#6d5e3a" stroke-width="2"')) + "</g>" +
+        popCard(0.6, R(36, 76, 4, 22, "#6d5e3a", o) + C(38, 62, 16, "#4f7a5b", o) + C(26, 72, 11, "#4f7a5b", o) + C(50, 72, 11, "#4f7a5b", o) + P("M24 56q14-4 28 0", "", ' stroke="#fff" stroke-width="4" stroke-linecap="round"')) +
+        popCard(0.75, R(264, 90, 20, 8, "#a8b0b8", o) + R(268, 70, 12, 20, "#bfc6cd", o) + P("M262 70h24l-12-10Z", "#a8b0b8", o) + G("sglow", R(271, 74, 6, 8, "#ffd98a"))) +
+        popCard(0.9, [304, 314, 324].map(function (x, i) { return P("M" + x + " 124V" + (92 + i * 6) + "l8-6v" + (32 - i * 6), "#7d9a6e", o); }).join("") + R(300, 112, 36, 14, "#d9b36a", o)) +
+        Array.apply(null, Array(18)).map(function (_, i) { return G("ssnow", C((i * 47) % 360, -6, 1.8, "#fff"), "--o:" + (-(i * 0.37) % 6).toFixed(2) + "s"); }).join("");
+    } }
+  };
+  Object.keys(SCENERY_MORE).forEach(function (k) { SCENERY[k] = SCENERY_MORE[k]; });
   function sceneryHTML(name, t) { // t: Sekunden seit Szenenbeginn – so laufen Animationen nach jedem Neuzeichnen weiter statt neu
     var a = SCENERY[name], o = ' stroke="' + TEAM_INK + '" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"';
     if (!a) return "";
@@ -1172,7 +1762,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     var out = [], KANJI = /[一-龯]/;
     Object.keys(SCENES).forEach(function (key) {
       var sc = SCENES[key], kana = key.indexOf("kana-") === 0, lines = 0, asks = 0, p = function (m) { out.push(key + ": " + m); };
-      var jaOk = function (ja, where) { var x = jaParse(ja); if (/[{}|]/.test(x.kanji)) p(where + " Markup kaputt"); if (kana && KANJI.test(x.kanji)) p(where + " Kanji in Kana-Szene"); };
+      var jaOk = function (ja, where) { var x = jaParse(ja); if (/[{}|]/.test(x.kanji)) p(where + " Markup kaputt"); if (KANJI.test(x.kana)) p(where + " Kanji ohne Lesung: " + x.kana); if (kana && KANJI.test(x.kanji)) p(where + " Kanji in Kana-Szene"); };
       (sc.steps || []).forEach(function (st, i) {
         if (st.ask) {
           asks++;
@@ -1182,7 +1772,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
             st.choices.forEach(function (c) { jaOk(c, i); });
           } else if (st.type) {
             if (kana || !/^n5-([7-9]|1\d|2[01])$/.test(key)) p(i + " Tippfrage hier nicht erlaubt");
-            st.type.forEach(function (x) { if (!/^[ぁ-んー]+$/.test(x) || romajiToKana(kanaToRomaji(x, true), true) !== x) p(i + " nicht tippbar: " + x); });
+            st.type.forEach(function (x) { if (!/^[ぁ-んー]+$/.test(x) || normAnswer(kanaToRomaji(x, true)) !== normAnswer(x)) p(i + " nicht tippbar: " + x); });
           } else p(i + " Frage ohne Antworten");
         } else {
           lines++;
@@ -1190,7 +1780,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
           if (typeof st.ja !== "string" || typeof st.de !== "string") p(i + " ja/de fehlt"); else jaOk(st.ja, i);
         }
       });
-      if (sc.art && !SCENERY[sc.art]) p("Kulisse " + sc.art + " fehlt");
+      if (!sc.art || !SCENERY[sc.art]) p("Kulisse " + sc.art + " fehlt");
       if (lines < 6 || lines > 12) p(lines + " Zeilen (6–12)");
       if (asks < 3 || asks > 5) p(asks + " Fragen (3–5)");
     });
@@ -2101,7 +2691,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     KANA_PATHS: KANA_PATHS, judgeStroke: judgeStroke, samplePath: samplePath,
     startWordRound: startWordRound, answerWord: answerWord, normalizeProgress: normalizeProgress,
     romajiToKana: romajiToKana, kanaToRomaji: kanaToRomaji, jaRomaji: jaRomaji, jaParse: jaParse, jaShow: jaShow, normAnswer: normAnswer,
-    SCENES: SCENES, EXTRAS: EXTRAS, N5_THEMES: N5_THEMES, themeItem: themeItem, sceneKey: sceneKey, sceneProblems: sceneProblems,
+    SCENES: SCENES, EXTRAS: EXTRAS, SCENERY: SCENERY, sceneryHTML: sceneryHTML, N5_THEMES: N5_THEMES, themeItem: themeItem, sceneKey: sceneKey, sceneProblems: sceneProblems,
     pathItems: pathItems, pathUnits: pathUnits, lessonStatus: lessonStatus, unitTestStatus: unitTestStatus, finishLesson: finishLesson, scheduleWord: scheduleWord,
     dueItems: dueItems, applyUnitTest: applyUnitTest, addXp: addXp, addDays: addDays, knownCount: knownCount, WORDS_PER_ROUND: WORDS_PER_ROUND,
     _state: function () { return S; } }; // _state nur für automatisierte Tests
