@@ -522,6 +522,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       if (c === "n" && !(nx && /[aiueoy]/.test(nx))) {
         if (nx === "'") { out += "ん"; i += 2; continue; }
         if (nx === undefined) { out += final ? "ん" : "n"; i++; continue; }
+        if (nx === "n" && s[i + 2] === undefined && !final) { out += "nn"; i += 2; continue; } // live: warten, ob noch ein Vokal kommt (sannin)
         if (nx === "n") { out += "ん"; i += s[i + 2] && /[aiueoy]/.test(s[i + 2]) ? 1 : 2; continue; } // konnichiha → こんにちは
         out += "ん"; i++; continue;
       }
@@ -561,7 +562,8 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     var p = jaParse(ja);
     return script === "furigana" ? p.ruby : esc(script === "kanji" ? p.kanji : script === "katakana" ? toKata(p.kana) : script === "romaji" ? jaRomaji(p.kana) : toHira(p.kana));
   }
-  function normAnswer(s) { return romajiToKana(toHira(String(s)).toLowerCase(), true).replace(/[\s。、！？!?.,，]/g, "").replace(/を/g, "お"); } // を tippt man meist als o
+  function normAnswer(s) { return romajiToKana(toHira(String(s)).toLowerCase(), true).replace(/[\s。、！？!?.,，]/g, "").replace(/を/g, "お")
+    .replace(/(.)ー/g, function (m, k) { return k + ({ a: "あ", i: "い", u: "う", e: "え", o: "お" }[kanaToRomaji(k, true).slice(-1)] || ""); }); } // を tippt man meist als o; ー = Vokal davor (koohii = ko-hi-)
 
   function makeRng(seed) { // mulberry32 – für reproduzierbare Tests
     var a = seed >>> 0;
@@ -1131,7 +1133,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
         choices: ["いただきます！", "ありがとう！", "はじめまして！"], right: 1, wrong: "„いただきます“ sagt man vor dem Essen. Kuro ist kein Snack. Krah!" },
       { who: "tetsu", ja: "ようこそ、 にほんへ！ みせで まって います。", de: "(im Brief) Willkommen in Japan! Ich warte im Laden auf dich. – Tetsu" },
       { who: "kuro", ja: "あそこに でぐちが あります。", de: "Dort drüben ist der Ausgang." },
-      { ask: "Über den Türen hängen Schilder. Welches heißt „Ausgang“?",
+      { ask: "Über den Türen hängen Schilder. Welches heißt „Ausgang“?", read: true,
         choices: ["いりぐち", "でぐち", "といれ"], right: 1, wrong: "Das ist nicht der Ausgang – Kuro hat es gerade gesagt: でぐち." },
       { who: "kuro", ja: "えきで ねじが まって います。", de: "Am Bahnhof wartet Neji auf dich." },
       { ask: "Kuro fliegt los. Verabschiede dich: „Bis dann!“",
@@ -1144,7 +1146,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
         choices: ["はじめまして。", "おやすみなさい。", "いってきます。"], right: 0, wrong: "Das passt hier nicht – beim ersten Treffen sagt man はじめまして." },
       { who: "neji", ja: "みせまで でんしゃ に のります。", de: "Bis zum Laden fahren wir mit dem Zug." },
       { who: "ekiin", ja: "まもなく、 にばんせんに でんしゃが まいります。", de: "Auf Gleis 2 fährt gleich ein Zug ein." },
-      { ask: "Auf welchem Schild steht der Bahnhof „Ueno“?",
+      { ask: "Auf welchem Schild steht der Bahnhof „Ueno“?", read: true,
         choices: ["うえだ", "うえの", "おおの"], right: 1, wrong: "Lies Zeichen für Zeichen: う・え・の." },
       { who: "neji", ja: "うえの で おります。", de: "In Ueno steigen wir aus." },
       { ask: "Der Zug ist voll, jemand steht im Weg. Sag höflich: „Entschuldigung.“",
@@ -1156,7 +1158,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       { who: "neji", ja: "よかった！ みせは ちかい です。", de: "Zum Glück! Der Laden ist ganz nah." }
     ] },
     "kana-2": { title: "Der Laden", art: "shop", cast: ["tetsu", "mochi"], steps: [
-      { who: "tetsu", ja: "いらっしゃいませ！ あたらしい てつだいの ひと ですね。", de: "Willkommen! Du bist die neue Hilfe, oder?" },
+      { who: "tetsu", ja: "いらっしゃいませ！ あたらしい アルバイトの ひと ですね。", de: "Willkommen! Du bist die neue Hilfe, oder?" },
       { ask: "Stell dich vor: „Freut mich. Auf gute Zusammenarbeit!“",
         choices: ["いってきます。", "はじめまして。 よろしく おねがいします。", "ごちそうさまでした。"], right: 1, wrong: "„ごちそうさまでした“ sagt man nach dem Essen. Gegessen wird später!" },
       { who: "tetsu", ja: "てつ です。 この みせで ラジオや テレビを なおします。", de: "Ich bin Tetsu. In diesem Laden reparieren wir Radios und Fernseher." },
@@ -1218,7 +1220,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       { ask: "Sie ist zehn. Wähle „zehn Jahre alt“.",
         choices: ["じゅうにん です。", "とおか です。", "じゅっさい です。"], right: 2, wrong: "じゅうにん sind zehn Personen, とおか ist der Zehnte. Alter zählt man mit さい." },
       { who: "hana", ja: "いい {写真|しゃしん}ですね。 こんど {見|み}せてください！", de: "Schöne Fotos! Zeig mir deine auch mal." },
-      { who: "mochi", ja: "わたしの {家族|かぞく}は、 みんなです！", de: "Meine Familie – das seid ihr alle!" }
+      { who: "mochi", ja: "みんなが わたしの {家族|かぞく}です！", de: "Meine Familie – das seid ihr alle!" }
     ] },
     "n5-2": { title: "Im Ramenladen", art: "ramen", cast: ["tetsu", "cook"], steps: [
       { who: "tetsu", ja: "ここの ラーメンは {東京|とうきょう}で {一番|いちばん} {美味|おい}しいです！", de: "Die Ramen hier sind die besten in Tokio!" },
@@ -1237,7 +1239,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       { who: "cook", ja: "ありがとうございます！", de: "Vielen Dank!" }
     ] },
     "n5-3": { title: "Uhrzeit und Verabredung", art: "plaza", cast: ["tomodachi", "oto"], steps: [
-      { who: "tomodachi", ja: "こんにちは！ ゆいです。 {大学|だいがく}の {学生|がくせい}です。", de: "Hallo! Ich bin Yui. Ich studiere an der Uni." },
+      { who: "tomodachi", ja: "こんにちは！ ゆいです。 {大学生|だいがくせい}です。", de: "Hallo! Ich bin Yui. Ich studiere an der Uni." },
       { who: "tomodachi", ja: "{明日|あした}、 {一緒|いっしょ}に {映画|えいが}を {見|み}ませんか？", de: "Wollen wir morgen zusammen einen Film sehen?" },
       { ask: "Sag zu: „Ja, gern!“",
         choices: ["いいえ、 {結構|けっこう}です。", "{映画|えいが}は {何|なん}ですか。", "ええ、 いいですね！"], right: 2, wrong: "Du willst ja mit – „Ja, gern“: ええ、いいですね." },
@@ -1300,7 +1302,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       { ask: "Du suchst einen Pullover: „Ich suche einen Pullover.“",
         choices: ["セーターを {洗|あら}っています。", "セーターは {高|たか}いです。", "セーターを {探|さが}しています。"], right: 2, wrong: "Suchen heißt 探す – セーターを探しています." },
       { who: "tenin", ja: "{何色|なにいろ}が いいですか？", de: "Welche Farbe hätten Sie gern?" },
-      { ask: "Du möchtest Rot. Tippe „rot“ auf Japanisch – Rōmaji wird automatisch zu Hiragana.", type: ["あか", "あかいろ", "あかいの"] },
+      { ask: "Du möchtest Rot. Tippe „rot“ auf Japanisch – Rōmaji wird automatisch zu Hiragana.", type: ["あか", "あかい", "あかいろ", "あかいの"] },
       { who: "tenin", ja: "こちらは いかがですか？ {着|き}てみてください。", de: "Wie wäre dieser hier? Probieren Sie ihn an." },
       { who: "mochi", ja: "とても {似合|にあ}います！", de: "Steht dir super!" },
       { ask: "Frag nach dem Preis: „Wie viel kostet das?“",
@@ -1316,7 +1318,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
         choices: ["{大変|たいへん}です。", "{危|あぶ}ないです。", "{大丈夫|だいじょうぶ}です。"], right: 2, wrong: "Das klingt eher beunruhigend – kein Problem heißt 大丈夫です." },
       { who: "neji", ja: "ピピッ！ {電池|でんち}が ありません。", de: "Piep! Da sind keine Batterien drin." },
       { who: "tetsu", ja: "{新|あたら}しい {電池|でんち}を {入|い}れます。", de: "Ich lege neue Batterien ein." },
-      { ask: "Tetsu braucht zwei Batterien. Tippe „zwei (Stück)“.", type: ["ふたつ"] },
+      { ask: "Tetsu braucht zwei Batterien. Tippe „zwei (Stück)“.", type: ["ふたつ", "にほん", "にこ"] },
       { who: "kyaku", ja: "{音|おと}が {出|で}ました！ いくらですか？", de: "Es spielt wieder! Was macht das?" },
       { who: "tetsu", ja: "{二百|にひゃく}{円|えん}です。", de: "200 Yen." },
       { ask: "Tippe den Preis „200“ auf Japanisch.", type: ["にひゃく", "にひゃくえん"] },
@@ -1333,7 +1335,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       { ask: "Du glaubst, du bist erkältet. Tippe „Erkältung“ (kaze).", type: ["かぜ", "かぜです"] },
       { who: "isha", ja: "{熱|ねつ}が あります。 {風邪|かぜ}ですね。", de: "Sie haben Fieber. Das ist eine Erkältung." },
       { who: "isha", ja: "この {薬|くすり}を {一日|いちにち} {三回|さんかい} {飲|の}んでください。", de: "Nehmen Sie diese Medizin dreimal am Tag." },
-      { ask: "Wie oft am Tag? Tippe „dreimal“ (san-kai).", type: ["さんかい"] },
+      { ask: "Wie oft am Tag? Tippe „dreimal“ (sankai).", type: ["さんかい"] },
       { who: "isha", ja: "{今日|きょう}は ゆっくり {休|やす}んでください。", de: "Ruhen Sie sich heute gut aus." },
       { ask: "Bedank dich bei der Ärztin.",
         choices: ["いただきます。", "ごめんなさい。", "ありがとうございました。"], right: 2, wrong: "Für die Hilfe dankt man: ありがとうございました." },
@@ -1346,9 +1348,9 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       { who: "sensei", ja: "{今日|きょう}は {漢字|かんじ}を {勉強|べんきょう}します。", de: "Heute lernen wir Kanji." },
       { who: "sensei", ja: "これは「{山|やま}」です。 {読|よ}んでください。", de: "Das ist das Kanji für „Berg“. Lies es bitte vor." },
       { ask: "Wie liest man 山 (Berg)? Tippe die Lesung.", type: ["やま"] },
-      { who: "tomodachi", ja: "{先生|せんせい}、 {質問|しつもん}が あります！", de: "Frau Lehrerin, ich habe eine Frage!" },
-      { who: "sensei", ja: "はい、 どうぞ。 「{川|かわ}」は {何|なん}と {読|よ}みますか？", de: "Ja, bitte. – Und wie liest man das Kanji für „Fluss“?" },
-      { ask: "Die Lehrerin fragt dich: Wie liest man 川 (Fluss)? Tippe die Lesung.", type: ["かわ"] },
+      { who: "tomodachi", ja: "{先生|せんせい}、 「{川|かわ}」は {何|なん}と {読|よ}みますか？", de: "Frau Lehrerin, wie liest man das Kanji für „Fluss“?" },
+      { who: "sensei", ja: "いい {質問|しつもん}ですね。 わかる {人|ひと}は いますか？", de: "Gute Frage. Weiß es jemand?" },
+      { ask: "Du weißt es: Wie liest man 川 (Fluss)? Tippe die Lesung.", type: ["かわ"] },
       { who: "sensei", ja: "{宿題|しゅくだい}は {作文|さくぶん}です。 {来週|らいしゅう} {出|だ}してください。", de: "Die Hausaufgabe ist ein Aufsatz. Bitte nächste Woche abgeben." },
       { ask: "Du hast nicht alles verstanden. Sag: „Bitte noch einmal.“",
         choices: ["もう {分|わ}かりました。", "もう{一度|いちど} お{願|ねが}いします。", "{結構|けっこう}です。"], right: 1, wrong: "Noch einmal, bitte: もう一度お願いします." },
@@ -1364,7 +1366,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       { ask: "Du kannst ein bisschen Gitarre: „Ein bisschen.“",
         choices: ["{少|すこ}し {弾|ひ}けます。", "{少|すこ}し {食|た}べます。", "とても {高|たか}いです。"], right: 0, wrong: "„Ein bisschen spielen können“: 少し弾けます." },
       { who: "oto", ja: "じゃあ、 {一緒|いっしょ}に {歌|うた}いましょう！", de: "Dann lass uns zusammen singen!" },
-      { ask: "Tippe „singen“ auf Japanisch (Wörterbuchform, uta-u).", type: ["うたう"] },
+      { ask: "Tippe „singen“ auf Japanisch (Wörterbuchform, utau).", type: ["うたう"] },
       { who: "tomodachi", ja: "{楽|たの}しかった！ また {来|き}ましょう。", de: "Das hat Spaß gemacht! Lass uns wiederkommen." },
       { ask: "Sag: „Ja, unbedingt!“",
         choices: ["いいえ、 {大丈夫|だいじょうぶ}です。", "すみません、 {分|わ}かりません。", "はい、 ぜひ！"], right: 2, wrong: "„Ja, unbedingt“ heißt はい、ぜひ!" }
@@ -1402,14 +1404,14 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     ] },
     "n5-14": { title: "Bestellen im Restaurant", art: "restaurant", cast: ["tenin", "mochi", "tetsu"], steps: [
       { who: "tenin", ja: "いらっしゃいませ。 {何名様|なんめいさま}ですか？", de: "Willkommen. Wie viele Personen?" },
-      { ask: "Ihr seid zu dritt. Tippe „drei Personen“ (san-nin).", type: ["さんにん", "さんにんです"] },
+      { ask: "Ihr seid zu dritt. Tippe „drei Personen“ (sannin).", type: ["さんにん", "さんにんです"] },
       { who: "tenin", ja: "こちらへ どうぞ。 メニューです。", de: "Hier entlang, bitte. Die Speisekarte." },
       { who: "mochi", ja: "わたしは {魚|さかな}が {食|た}べたいです！", de: "Ich möchte Fisch essen!" },
       { who: "tetsu", ja: "わたしは カレーに します。", de: "Ich nehme das Curry." },
       { ask: "Du möchtest Hähnchen. Bestelle: „Ich nehme das Hähnchen.“",
         choices: ["{豚肉|ぶたにく}に します。", "{牛乳|ぎゅうにゅう}に します。", "{鶏肉|とりにく}に します。"], right: 2, wrong: "Hähnchen ist 鶏肉 – 豚肉 ist Schwein, 牛乳 Milch." },
       { who: "tenin", ja: "お{飲|の}み{物|もの}は いかがですか？", de: "Möchten Sie etwas trinken?" },
-      { ask: "Du möchtest Kaffee. Tippe „Kaffee“ (Katakana-Wort, Rōmaji: ko-hi-).", type: ["こーひー"] },
+      { ask: "Du möchtest Kaffee. Tippe „Kaffee“ (Katakana-Wort, Rōmaji: koohii oder ko-hi-).", type: ["こーひー"] },
       { who: "tetsu", ja: "すみません、 お{会計|かいけい} お{願|ねが}いします。", de: "Entschuldigung, die Rechnung bitte." },
       { ask: "Nach dem Essen sagst du …",
         choices: ["いただきます。", "ごちそうさまでした。", "はじめまして。"], right: 1, wrong: "いただきます ist vor dem Essen. Danach: ごちそうさまでした." },
@@ -1428,7 +1430,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       { who: "mochi", ja: "あっちの {池|いけ}まで {走|はし}りましょう！", de: "Lass uns zum Teich da drüben rennen!" },
       { ask: "Mochi rennt zu nah ans Wasser. Ruf: „Vorsicht, gefährlich!“",
         choices: ["{危|あぶ}ない！", "{楽|たの}しい！", "{美味|おい}しい！"], right: 0, wrong: "Gefährlich heißt 危ない!" },
-      { who: "hana", ja: "モチ、 {待|ま}って！", de: "Mochi, warte!" }
+      { who: "hana", ja: "もち、 {待|ま}って！", de: "Mochi, warte!" }
     ] },
     "n5-16": { title: "Telefonieren", art: "room", cast: ["neji", "tomodachi"], steps: [
       { who: "neji", ja: "ピピッ！ {電話|でんわ}ですよ！", de: "Piep! Das Telefon klingelt!" },
@@ -1440,7 +1442,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       { ask: "Sag zu: „Ich komme gern!“",
         choices: ["ぜひ {来|き}ます！", "{行|い}きません！", "ぜひ {行|い}きます！"], right: 2, wrong: "Aus deiner Sicht gehst du hin: 行きます." },
       { who: "tomodachi", ja: "{六時|ろくじ}からです。", de: "Ab sechs Uhr." },
-      { ask: "Um wie viel Uhr? Tippe „sechs Uhr“ (roku-ji).", type: ["ろくじ", "ろくじから"] },
+      { ask: "Um wie viel Uhr? Tippe „sechs Uhr“ (rokuji).", type: ["ろくじ", "ろくじから"] },
       { who: "tomodachi", ja: "じゃあ、 また {土曜日|どようび}に！", de: "Dann bis Samstag!" },
       { who: "neji", ja: "{電話|でんわ}を {切|き}る ときは「{失礼|しつれい}します」ですよ。", de: "Beim Auflegen sagt man übrigens „失礼します“." }
     ] },
@@ -1464,7 +1466,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       { ask: "Sag begeistert zu: „Gute Idee!“",
         choices: ["{結構|けっこう}です。", "{行|い}きませんでした。", "いいですね！"], right: 2, wrong: "Begeistert zusagen: いいですね!" },
       { who: "neji", ja: "{新幹線|しんかんせん}で {二時間|にじかん}ぐらい かかります。", de: "Mit dem Shinkansen dauert es etwa zwei Stunden." },
-      { ask: "Wie lange dauert die Fahrt? Tippe „zwei Stunden“ (ni-jikan).", type: ["にじかん", "にじかんぐらい"] },
+      { ask: "Wie lange dauert die Fahrt? Tippe „zwei Stunden“ (nijikan).", type: ["にじかん", "にじかんぐらい", "にじかんくらい"] },
       { who: "tetsu", ja: "ホテルは {駅|えき}の {近|ちか}くに しましょう。", de: "Nehmen wir ein Hotel in der Nähe des Bahnhofs." },
       { who: "neji", ja: "{切符|きっぷ}を {三枚|さんまい} {買|か}います。", de: "Ich kaufe drei Fahrkarten." },
       { ask: "Was braucht man für den Zug?",
@@ -1490,7 +1492,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     ] },
     "n5-20": { title: "Arbeit und Berufe", art: "plaza", cast: ["tomodachi", "hana", "tetsu"], steps: [
       { who: "tomodachi", ja: "わたしは {来年|らいねん}から {銀行|ぎんこう}で {働|はたら}きます。", de: "Ab nächstem Jahr arbeite ich bei einer Bank." },
-      { who: "hana", ja: "すごい！ {仕事|しごと}は {忙|いそが}しいですか？", de: "Toll! Ist die Arbeit stressig?" },
+      { who: "hana", ja: "すごい！ {銀行|ぎんこう}の {仕事|しごと}は {忙|いそが}しいでしょう？", de: "Toll! Bei der Bank hat man bestimmt viel zu tun, oder?" },
       { who: "tomodachi", ja: "たぶん {忙|いそが}しいです。 あなたの {仕事|しごと}は？", de: "Wahrscheinlich schon. Und was arbeitest du?" },
       { ask: "Antworte: „Ich arbeite in einem Reparaturladen.“",
         choices: ["{修理|しゅうり}の {店|みせ}を {食|た}べています。", "{修理|しゅうり}の {店|みせ}で {働|はたら}いています。", "{銀行|ぎんこう}に {住|す}んでいます。"], right: 1, wrong: "Arbeiten heißt 働く – 修理の店で働いています." },
@@ -1509,11 +1511,11 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       { ask: "Hilf mit: „Ich putze das Fenster.“",
         choices: ["{窓|まど}を {食|た}べます。", "{窓|まど}を {掃除|そうじ}します。", "{窓|まど}で {寝|ね}ます。"], right: 1, wrong: "Putzen heißt 掃除する: 窓を掃除します." },
       { who: "neji", ja: "ピピッ！ {今日|きょう}は {十二月|じゅうにがつ} {三十一日|さんじゅういちにち}、 {大晦日|おおみそか}です。", de: "Piep! Heute ist der 31. Dezember, Silvester." },
-      { ask: "Welcher Monat ist es? Tippe „Dezember“ (juu-ni-gatsu).", type: ["じゅうにがつ"] },
+      { ask: "Welcher Monat ist es? Tippe „Dezember“ (juunigatsu).", type: ["じゅうにがつ"] },
       { who: "oto", ja: "{除夜|じょや}の {鐘|かね}が {聞|き}こえます… ゴーン。", de: "Ich höre die Tempelglocke zum Jahresende … Gong." },
-      { who: "mochi", ja: "{去年|きょねん}より {日本語|にほんご}が {上手|じょうず}に なりましたね！", de: "Dein Japanisch ist viel besser als letztes Jahr!" },
+      { who: "mochi", ja: "{日本語|にほんご}が とても {上手|じょうず}に なりましたね！", de: "Dein Japanisch ist richtig gut geworden!" },
       { ask: "Bedank dich bei allen: „Danke für dieses Jahr!“",
-        choices: ["{今年|ことし}も ありがとうございました！", "あけまして おめでとうございます！", "いってきます！"], right: 0, wrong: "あけましておめでとう sagt man erst ab dem 1. Januar." },
+        choices: ["{今年|ことし} {一年|いちねん}、 ありがとうございました！", "あけまして おめでとうございます！", "いってきます！"], right: 0, wrong: "あけましておめでとう sagt man erst ab dem 1. Januar." },
       { who: "kuro", ja: "かあ！ {来年|らいねん}も よろしく！", de: "Krah! Auf ein gutes nächstes Jahr!" },
       { ask: "Wünsch allen einen guten Rutsch: Tippe „よいおとしを“ (yoi otoshi o).", type: ["よいおとしを"] }
     ] }
@@ -2022,7 +2024,7 @@ footer { color: var(--ink-soft); font-size: .78rem; }
       html += '<div class="sask"><p class="label">Du bist dran</p><p>' + esc(st.ask) + "</p>";
       if (st.choices) html += '<div class="schoices">' + st.choices.map(function (c, k) {
         return '<button type="button" class="btn" data-sc="' + k + '"' + (sc.off[k] ? " disabled" : "") + '><span class="jp">' + jaShow(c, S.script) + "</span>" +
-          (kana && S.script !== "romaji" ? '<small class="sro">' + esc(jaRomaji(jaParse(c).kana)) + "</small>" : "") + "</button>";
+          (kana && !st.read && S.script !== "romaji" ? '<small class="sro">' + esc(jaRomaji(jaParse(c).kana)) + "</small>" : "") + "</button>";
       }).join("") + "</div>";
       else html += '<div class="row stype"><input id="sceneInput" class="grow jp" lang="ja" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="auf Japanisch, z. B. nihyaku" aria-label="Antwort auf Japanisch"' + (sc.reveal ? " disabled" : "") + '>' +
         '<button type="button" class="btn primary" id="sceneSend"' + (sc.reveal ? " disabled" : "") + ">Prüfen</button></div>";
@@ -2622,8 +2624,9 @@ footer { color: var(--ink-soft); font-size: .78rem; }
     }
     if (t.dataset.lk !== undefined) { if (S.lesson && S.lesson.answered === null && !S.lesson.done) { lessonAnswer(+t.dataset.lk); render(); } return; }
     if (t.dataset.scene !== undefined) { startScene(S.level, +t.dataset.scene); render(); return; }
-    if (t.dataset.sc !== undefined) { if (S.scene && !S.scene.done) { sceneChoose(+t.dataset.sc); render(); } return; }
-    if (t.dataset.tr !== undefined) { S.scene.tr[t.dataset.tr] = !S.scene.tr[t.dataset.tr]; render(); return; }
+    if (t.dataset.sc !== undefined) { if (S.scene && !S.scene.done) { sceneChoose(+t.dataset.sc); render(); var sf = $("sceneNext") || document.querySelector("[data-sc]:not([disabled])"); if (sf) sf.focus(); } return; }
+    if (t.dataset.tr !== undefined) { var typed = $("sceneInput") ? $("sceneInput").value : ""; S.scene.tr[t.dataset.tr] = !S.scene.tr[t.dataset.tr]; render();
+      if ($("sceneInput")) $("sceneInput").value = typed; var tb = document.querySelector('[data-tr="' + t.dataset.tr + '"]'); if (tb) tb.focus(); return; }
     if (t.id === "sceneSend") { sceneType($("sceneInput").value); render(); var si = $("sceneInput"); if (si && !si.disabled) si.focus(); return; }
     if (t.id === "sceneNext") { sceneNext(); render(); var sn = $("sceneNext") || $("sceneInput") || $("sceneDone"); if (sn) sn.focus(); return; }
     if (t.id === "sceneQuit" || t.id === "sceneDone") { S.scene = null; render(); return; }

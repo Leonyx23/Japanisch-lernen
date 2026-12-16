@@ -428,6 +428,12 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     eq(await ev(() => window.NihongoStufen.jaParse("{今日|きょう}は<{雨|あめ}>です。")),
       { kanji: "今日は<雨>です。", kana: "きょうは<あめ>です。", ruby: "<ruby>今日<rt>きょう</rt></ruby>は&lt;<ruby>雨<rt>あめ</rt></ruby>&gt;です。" });
   });
+  await test("Tippen Buchstabe für Buchstabe: sannin → さんにん, konnichiha → こんにちは", async () => {
+    eq(await ev(() => { const N = window.NihongoStufen; return ["sannin", "konnichiha"].map(w => { let v = ""; for (const ch of w) v = N.romajiToKana(v + ch, false); return N.normAnswer(v); }); }), ["さんにん", "こんにちは"]);
+  });
+  await test("normAnswer: koohii, ko-hi- und コーヒー gelten gleich", async () => {
+    eq(await ev(() => { const N = window.NihongoStufen; return new Set(["koohii", "ko-hi-", "コーヒー", "こーひー"].map(N.normAnswer)).size; }), 1);
+  });
   await test("normAnswer: Katakana, Leerzeichen, Satzzeichen, Großbuchstaben", async () => {
     eq(await ev(() => { const N = window.NihongoStufen; return ["ニヒャク","に ひゃく。","NIHYAKU","はい、おねがいします！"].map(N.normAnswer); }), ["にひゃく","にひゃく","にひゃく","はいおねがいします"]);
   });
@@ -1177,6 +1183,16 @@ function eq(a, b, msg) { if (JSON.stringify(a) !== JSON.stringify(b)) throw new 
     await p.click("#step-n5"); await p.click("#tab-path"); await p.click("#pathMoreBefore");
     const r = await p.evaluate(() => [[...document.querySelectorAll(".unit")].slice(0, 6).map(u => u.dataset.ustate), document.getElementById("lesson-4-3").textContent, document.getElementById("lesson-5-0").textContent]);
     await c.close(); eq(r, [["passed", "passed", "passed", "passed", "passed", "current"], "Nochmal", "Start"]); eq(errs, []);
+  });
+  await test("Lese-Fragen in Kana-Szenen zeigen kein Rōmaji unter den Antworten", async () => {
+    const { c, p, errs } = await freshPage();
+    await p.click("#tab-path"); await p.click("#scene-0");
+    while (!(await p.$("[data-sc]"))) await p.click("#sceneNext");
+    const first = await p.$$eval(".schoices .sro", x => x.length); // Dank an Kuro: mit Rōmaji
+    let g = 0; while (g++ < 30) { const st = await p.evaluate(() => { const sc = window.NihongoStufen._state().scene; return window.NihongoStufen.SCENES[sc.key].steps[sc.i]; });
+      if (st.read) break; if (await p.$("#sceneNext")) await p.click("#sceneNext"); else await p.click('[data-sc="' + st.right + '"]'); }
+    const read = await p.$$eval(".schoices .sro", x => x.length);
+    await c.close(); eq([first > 0, read], [true, 0]); eq(errs, []);
   });
   await test("Szene steht vor Lektion 1 und sperrt nichts", async () => {
     const { c, p, errs } = await freshPage();
